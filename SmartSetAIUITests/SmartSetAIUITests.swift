@@ -343,6 +343,25 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testCoachAnswersPainWithSafetyAdvice() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-coachScripted", "-weightUnit", "lb"]
+        app.launch()
+        app.tabBars.buttons["Coach"].tap()
+        let field = app.descendants(matching: .any)["coachField"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("My shoulder hurts, what should I bench?")
+        app.buttons["Send"].tap()
+        let reply = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS 'see a doctor or physical therapist'")
+        ).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Log"].exists)
+        attachScreenshot("coach-safety")
+    }
+
+    @MainActor
     func testCoachWithoutAIShowsWhy() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-coachUnavailable"]
