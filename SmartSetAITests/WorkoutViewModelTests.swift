@@ -246,13 +246,17 @@ final class WorkoutViewModelTests: XCTestCase {
 
     func testDumbbellsAreRecognized() throws {
         let lastWeek = start.addingTimeInterval(-7 * 86_400)
-        let names = ["Dumbbell Bench Press", "My dumbbell move", "Barbell Squat"]
+        let names = [
+            "Dumbbell Bench Press", "My dumbbell move", "Shoulder Press",
+            "Barbell Squat", "My squat", "Chest machine",
+        ]
         try repository.logWorkout(at: lastWeek, names.map { ($0, [(11, 9)]) })
         let viewModel = try makeViewModel()
         names.forEach { viewModel.addExercise(named: $0) }
         viewModel.load(unit: .kg, repRange: .standard)
         XCTAssertEqual(
-            viewModel.entries.dropFirst().map { $0.recommendation?.weightKg }, [12.5, 12.5, 13.5]
+            viewModel.entries.dropFirst().map { $0.recommendation?.weightKg }, 
+            [12.5, 12.5, 12.5, 13.5, 13.5, 13.5]
         )
     }
 

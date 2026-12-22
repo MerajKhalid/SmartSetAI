@@ -6,7 +6,8 @@ extension Recommendation {
         guard let weightKg else { return nil }
         let weight = unit.format(kg: weightKg, locale: locale)
         var isSame = false
-        if case .stay = reason { isSame = true }
+        // Staying can still mean a small change, to the nearest real dumbbell.
+        if case .stay(_, let kg) = reason { isSame = abs(kg - weightKg) < 0.01 }
         if isForNextSet { return "Next set: \(isSame ? "stay at" : "use") \(weight)" }
         return "\(isSame ? "Stay at" : "Use") \(weight)"
     }

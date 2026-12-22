@@ -51,8 +51,8 @@ struct ProgressionEngine {
     let range: RepRange
     /// Weights change by a round number in this unit.
     let unit: WeightUnit
-    /// Dumbbells only come in whole steps, so 12 lb goes to 15 lb rather than 17 lb.
-    var usesDumbbells = false
+    /// For dumbbells, which only come in whole steps: 12 lb goes to 15 lb rather than 17 lb.
+    var roundsToStep = false
     var calendar = Calendar.current
 
     /// What to start with today. Nil when the exercise was done without any added weight.
@@ -107,15 +107,21 @@ struct ProgressionEngine {
         let current = shown(set.weightKg)
         // The tiny amounts stop a whole number of steps from being rounded the wrong way.
         if set.reps > range.high {
-            let heavier = usesDumbbells
+            let heavier = roundsToStep
                 ? ((current / step + 1e-6).rounded(.down) + 1) * step : current + step
             return (unit.toKg(heavier), .aboveRange(reps: set.reps, weightKg: set.weightKg))
         }
         if set.reps < range.low {
-            let lighter = usesDumbbells
+            let lighter = roundsToStep
                 ? ((current / step - 1e-6).rounded(.up) - 1) * step : current - step
             if lighter > 0 {
                 return (unit.toKg(lighter), .belowRange(reps: set.reps, weightKg: set.weightKg))
+            }
+        } else if roundsToStep {
+            // Moves a weight that isn't a real dumbbell to the nearest one that is.
+            let nearest = (current / step).rounded() * step
+            if nearest > 0, nearest != current {
+                return (unit.toKg(nearest), .stay(reps: set.reps, weightKg: set.weightKg))
             }
         }
         return (set.weightKg, .stay(reps: set.reps, weightKg: set.weightKg))

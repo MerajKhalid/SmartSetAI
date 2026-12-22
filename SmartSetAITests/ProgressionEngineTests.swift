@@ -25,7 +25,7 @@ final class ProgressionEngineTests: XCTestCase {
             )
         }
         return ProgressionEngine(
-            range: range ?? .standard, unit: unit, usesDumbbells: dumbbells, calendar: utc
+            range: range ?? .standard, unit: unit, roundsToStep: dumbbells, calendar: utc
         ).recommend(
             from: ExerciseHistory(
                 workouts: past, lastDone: lastDoneDaysAgo.map(daysAgo) ?? past.first?.date
@@ -38,7 +38,7 @@ final class ProgressionEngineTests: XCTestCase {
     private func nextSet(
         after done: [(Double, Int)], last: (Double, Int)?, dumbbells: Bool = false
     ) -> Recommendation? {
-        ProgressionEngine(range: .standard, unit: .lb, usesDumbbells: dumbbells).recommend(
+        ProgressionEngine(range: .standard, unit: .lb, roundsToStep: dumbbells).recommend(
             after: done.map { PastSet(weightKg: WeightUnit.lb.toKg($0.0), reps: $0.1) },
             startingWith: recommend(last.map { [[$0]] } ?? [])
         )
@@ -75,14 +75,20 @@ final class ProgressionEngineTests: XCTestCase {
     func testDumbbellsLandOnWholeSteps() {
         check(recommend([[(12, 9)]], dumbbells: true), "Use 15 lb")
         check(recommend([[(12, 5)]], dumbbells: true), "Use 10 lb")
-        check(recommend([[(12, 7)]], dumbbells: true), "Stay at 12 lb")
+        check(recommend([[(42, 9)]], dumbbells: true), "Use 45 lb")
+        // Even when staying, an odd weight moves to the nearest real dumbbell.
+        check(recommend([[(47, 8)]], dumbbells: true), "Use 45 lb", "8 reps at 47 lb last time")
+        check(recommend([[(48, 8)]], dumbbells: true), "Use 50 lb")
+        check(nextSet(after: [(47, 8)], last: (42, 9), dumbbells: true), "Next set: use 45 lb")
         check(recommend([[(4, 5)]], dumbbells: true), "Stay at 4 lb")
+        check(recommend([[(2, 7)]], dumbbells: true), "Stay at 2 lb")
         check(recommend([[(11, 9)]], unit: .kg, dumbbells: true), "Use 12.5 kg", unit: .kg)
         check(nextSet(after: [(12, 9)], last: (12, 7), dumbbells: true), "Next set: use 15 lb")
         // Whole steps stay whole at every size, despite converting to kilograms.
         for weight in stride(from: 10.0, through: 150, by: 5) {
             check(recommend([[(weight, 9)]], dumbbells: true), "Use \(Int(weight) + 5) lb")
             check(recommend([[(weight, 5)]], dumbbells: true), "Use \(Int(weight) - 5) lb")
+            check(recommend([[(weight, 7)]], dumbbells: true), "Stay at \(Int(weight)) lb")
         }
         // Other equipment just adds a step.
         check(recommend([[(12, 9)]]), "Use 17 lb")

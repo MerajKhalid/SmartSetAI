@@ -251,7 +251,7 @@ final class WorkoutViewModel {
                 let engine = workout.isActive ? repRange.map {
                     ProgressionEngine(
                         range: $0, unit: unit,
-                        usesDumbbells: usesDumbbells(exercise.name, equipment: equipment)
+                        roundsToStep: roundsToStep(exercise.name, equipment: equipment)
                     )
                 } : nil
                 return WorkoutEntry(
@@ -276,9 +276,14 @@ final class WorkoutViewModel {
         }
     }
 
-    /// Exercises the user made up aren't in the library, so their name has to do.
-    private func usesDumbbells(_ name: String, equipment: Equipment?) -> Bool {
-        equipment.map { $0 == .dumbbell } ?? name.localizedCaseInsensitiveContains("dumbbell")
+    /// True for dumbbells. An exercise the user made up, such as "Shoulder Press", might use
+    /// them, so it counts too unless its name says otherwise.
+    private func roundsToStep(_ name: String, equipment: Equipment?) -> Bool {
+        if let equipment { return equipment == .dumbbell }
+        if name.localizedCaseInsensitiveContains("dumbbell") { return true }
+        return !["squat", "machine", "barbell", "cable"].contains {
+            name.localizedCaseInsensitiveContains($0)
+        }
     }
 
     private func draft(_ set: ExerciseSet, usesBodyWeight: Bool) -> SetDraft {
