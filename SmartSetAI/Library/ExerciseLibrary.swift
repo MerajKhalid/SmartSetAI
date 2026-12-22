@@ -1,12 +1,5 @@
 import Foundation
 
-/// What to offer for an exercise in a workout that needs missing equipment.
-struct SwapSuggestion: Equatable {
-    let missing: Equipment
-    /// Names of substitutes, best first. Empty if nothing fits.
-    let options: [String]
-}
-
 /// The built-in, read-only list of exercises.
 final class ExerciseLibrary {
     /// Loaded once, the first time it's used.
@@ -22,6 +15,7 @@ final class ExerciseLibrary {
     /// These don't suit logging weight × reps.
     private static let excludedCategories: Set<String> = ["stretching", "cardio"]
     static let maxSubstitutes = 5
+    static let maxSimilar = 10
 
     /// A to Z.
     let exercises: [LibraryExercise]
@@ -76,7 +70,8 @@ final class ExerciseLibrary {
     /// The best alternatives that work the same main muscle with the equipment available.
     /// - Parameter excluding: Names not to suggest, such as those already in the workout.
     func substitutes(
-        for exercise: LibraryExercise, available: AvailableEquipment, excluding: [String] = []
+        for exercise: LibraryExercise, available: AvailableEquipment, excluding: [String] = [],
+        limit: Int = maxSubstitutes
     ) -> [LibraryExercise] {
         let excluded = Set(excluding.map { $0.lowercased() })
         let nameWords = Self.movementWords(exercise.name)
@@ -90,20 +85,32 @@ final class ExerciseLibrary {
             .map { ($0, Self.similarity(of: $0, to: exercise, nameWords: nameWords)) }
             // `exercises` is already A to Z, and sorting keeps that order for ties.
             .sorted { $0.1.lexicographicallyPrecedes($1.1, by: >) }
-            .prefix(Self.maxSubstitutes)
+            .prefix(limit)
             .map(\.0)
     }
 
-    /// Nil if the exercise can be done, or isn't in the library.
-    func swapSuggestion(
-        for name: String, available: AvailableEquipment, excluding: [String]
-    ) -> SwapSuggestion? {
-        guard let exercise = exercise(named: name), !available[exercise.equipment]
-        else { return nil }
-        return SwapSuggestion(
-            missing: exercise.equipment,
-            options: substitutes(for: exercise, available: available, excluding: excluding)
-                .map(\.name)
+    /// The equipment an exercise needs that the user doesn't have. Nil if it can be done, or
+    /// isn't in the library.
+    func missingEquipment(for name: String, available: AvailableEquipment) -> Equipment? {
+        guard let equipment = exercise(named: name)?.equipment else { return nil }
+        return available[equipment] ? nil : equipment
+    }
+
+    /// Exercises that could replace the named one, best first. Nothing is known about the
+    /// muscles of one the user made up, so those are matched by name instead.
+    func similar(
+        to name: String, available: AvailableEquipment, excluding: [String] = []
+    ) -> [LibraryExercise] {
+        if let exercise = exercise(named: name) {
+            return substitutes(
+                for: exercise, available: available, excluding: excluding, limit: Self.maxSimilar
+            )
+        }
+        let excluded = Set(excluding.map { $0.lowercased() })
+        return Array(
+            search(name, available: available)
+                .filter { !excluded.contains($0.name.lowercased()) }
+                .prefix(Self.maxSimilar)
         )
     }
 

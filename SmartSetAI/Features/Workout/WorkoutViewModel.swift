@@ -86,20 +86,22 @@ final class WorkoutViewModel {
         attempt { try repository.addExercise(named: name, toWorkout: workoutID) }
     }
 
-    /// Set when the exercise needs missing equipment and can still be swapped, which is only
-    /// before any of its sets are done, so finished work can't be lost.
-    func swapSuggestion(
-        for entry: WorkoutEntry, available: AvailableEquipment
-    ) -> SwapSuggestion? {
-        guard isActive, !entry.sets.contains(where: \.isCompleted) else { return nil }
-        return library.swapSuggestion(
-            for: entry.exercise.name, available: available,
-            excluding: entries.map(\.exercise.name)
-        )
+    /// The equipment an exercise still to be done needs that the user doesn't have.
+    func missingEquipment(for entry: WorkoutEntry, available: AvailableEquipment) -> Equipment? {
+        guard isActive, !isStarted(entry) else { return nil }
+        return library.missingEquipment(for: entry.exercise.name, available: available)
     }
 
-    func swapExercise(inEntry id: PersistentIdentifier, with name: String) {
-        attempt { try repository.replaceExercise(inEntry: id, with: name) }
+    /// A started exercise can't be replaced, because its finished sets would be lost.
+    func isStarted(_ entry: WorkoutEntry) -> Bool {
+        entry.sets.contains(where: \.isCompleted)
+    }
+
+    func replaceExercise(named name: String, with newName: String) {
+        guard name.compare(newName, options: .caseInsensitive) != .orderedSame,
+              let entry = entries.first(where: { $0.exercise.name == name })
+        else { return }
+        attempt { try repository.replaceExercise(inEntry: entry.id, with: newName) }
     }
 
     func removeEntry(id: PersistentIdentifier) {

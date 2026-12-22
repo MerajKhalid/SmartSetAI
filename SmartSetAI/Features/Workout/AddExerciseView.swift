@@ -4,19 +4,22 @@ struct AddExerciseView: View {
     @State private var viewModel: AddExerciseViewModel
     @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
     @Environment(\.dismiss) private var dismiss
+    private let isReplacing: Bool
     private let onAdd: (String) -> Void
 
     /// - Parameters:
     ///   - savedNames: Every exercise the user has used before.
     ///   - alreadyAdded: Exercises in this workout, which aren't suggested as substitutes.
     ///   - filters: Owned by the workout's screen, so they last until that screen closes.
+    ///   - isReplacing: Changes the wording for replacing an exercise instead of adding one.
     init(
         savedNames: [String], alreadyAdded: [String], filters: LibraryViewModel,
-        onAdd: @escaping (String) -> Void
+        isReplacing: Bool = false, onAdd: @escaping (String) -> Void
     ) {
         _viewModel = State(initialValue: AddExerciseViewModel(
             savedNames: savedNames, alreadyAdded: alreadyAdded, filters: filters
         ))
+        self.isReplacing = isReplacing
         self.onAdd = onAdd
     }
 
@@ -27,9 +30,9 @@ struct AddExerciseView: View {
             Form {
                 if let custom = viewModel.customName(available: available) {
                     Section {
-                        Button("Add “\(custom)”", systemImage: "plus") { pick(custom) }
+                        Button("\(verb) “\(custom)”", systemImage: "plus") { pick(custom) }
                     } footer: {
-                        Text("Adds it as your own exercise.")
+                        Text("Creates it as your own exercise.")
                     }
                 }
                 // Folded away so that search results stay visible above the keyboard.
@@ -60,10 +63,10 @@ struct AddExerciseView: View {
                     }
                     .tint(.primary)
                 } original: { exercise in
-                    Button("Add \(exercise.name) Anyway") { add(exercise.name) }
+                    Button("\(verb) \(exercise.name) Anyway") { add(exercise.name) }
                 }
             }
-            .navigationTitle("Add Exercise")
+            .navigationTitle(isReplacing ? "Replace Exercise" : "Add Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
                 text: Bindable(viewModel.filters).searchText,
@@ -87,7 +90,7 @@ struct AddExerciseView: View {
                 ForEach(viewModel.substitutes(for: exercise, available: available)) { option in
                     Button(option.name) { add(option.name) }
                 }
-                Button("Add Anyway") { add(exercise.name) }
+                Button("\(verb) Anyway") { add(exercise.name) }
                 Button("Cancel", role: .cancel) {}
             } message: { exercise in
                 Text(
@@ -98,6 +101,8 @@ struct AddExerciseView: View {
             }
         }
     }
+
+    private var verb: String { isReplacing ? "Use" : "Add" }
 
     private var filtersTitle: String {
         let count = viewModel.filters.activeFilterCount

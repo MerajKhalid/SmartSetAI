@@ -3,6 +3,8 @@ import SwiftUI
 struct WorkoutView: View {
     @State private var viewModel: WorkoutViewModel
     @State private var isAddingExercise = false
+    @State private var replacing: ReplaceRequest?
+    @State private var replacement: (old: String, new: String)?
     @State private var isConfirmingFinish = false
     @State private var isConfirmingDelete = false
     @FocusState private var isTyping: Bool
@@ -38,6 +40,15 @@ struct WorkoutView: View {
                 filters: viewModel.exerciseFilters
             ) {
                 viewModel.addExercise(named: $0)
+            }
+        }
+        .sheet(item: $replacing, onDismiss: replaceExercise) { request in
+            ReplaceExerciseView(
+                request: request, savedNames: viewModel.exerciseNames,
+                alreadyAdded: viewModel.entries.map(\.exercise.name),
+                filters: viewModel.exerciseFilters
+            ) {
+                replacement = (request.exerciseName, $0)
             }
         }
         .alert("Finish workout?", isPresented: $isConfirmingFinish) {
@@ -91,10 +102,8 @@ struct WorkoutView: View {
             .swipeActions(allowsFullSwipe: false) {
                 Button("Remove", role: .destructive) { viewModel.removeEntry(id: entry.id) }
             }
-            if let suggestion = viewModel.swapSuggestion(for: entry, available: available) {
-                SwapRow(exerciseName: entry.exercise.name, suggestion: suggestion) {
-                    viewModel.swapExercise(inEntry: entry.id, with: $0)
-                }
+            if let missing = viewModel.missingEquipment(for: entry, available: available) {
+                NeedsEquipmentLabel(equipment: missing)
             }
             if !entry.sets.isEmpty {
                 SetHeaderRow(unit: viewModel.unit)
@@ -108,8 +117,21 @@ struct WorkoutView: View {
                     Button("Delete", role: .destructive) { viewModel.deleteSet(id: set.id) }
                 }
             }
-            Button("Add Set", systemImage: "plus") { viewModel.addSet(toEntry: entry.id) }
-                .accessibilityLabel("Add Set, \(entry.exercise.name)")
+            HStack {
+                Button("Add Set", systemImage: "plus") { viewModel.addSet(toEntry: entry.id) }
+                    .accessibilityLabel("Add Set, \(entry.exercise.name)")
+                Spacer()
+                if viewModel.isActive {
+                    ReplaceMenu(
+                        exerciseName: entry.exercise.name,
+                        blockedReason: viewModel.isStarted(entry)
+                            ? "You've done a set of this. Unmark it to replace the exercise." : nil,
+                        onChoose: chooseReplacement
+                    )
+                }
+            }
+            // Without this, tapping anywhere in the row would press both buttons.
+            .buttonStyle(.borderless)
         }
         .listRowSeparator(.hidden)
     }
@@ -142,6 +164,18 @@ struct WorkoutView: View {
                 isTyping = false
             }
         }
+    }
+
+    private func chooseReplacement(_ request: ReplaceRequest) {
+        viewModel.exerciseFilters.startNextSearch()
+        replacing = request
+    }
+
+    /// Runs once the sheet has closed, because an error alert can't appear while it's open.
+    private func replaceExercise() {
+        guard let replacement else { return }
+        viewModel.replaceExercise(named: replacement.old, with: replacement.new)
+        self.replacement = nil
     }
 
     private func finish() {

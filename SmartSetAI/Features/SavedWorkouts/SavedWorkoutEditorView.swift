@@ -3,6 +3,8 @@ import SwiftUI
 struct SavedWorkoutEditorView: View {
     @State private var viewModel: SavedWorkoutEditorViewModel
     @State private var isAddingExercise = false
+    @State private var replacing: ReplaceRequest?
+    @State private var replacement: (old: String, new: String)?
     @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
     @Environment(\.dismiss) private var dismiss
     private let onSaved: () -> Void
@@ -39,12 +41,16 @@ struct SavedWorkoutEditorView: View {
                                         .foregroundStyle(.secondary)
                                 }
                             }
-                            if let suggestion = viewModel.swapSuggestion(
-                                for: exercise, available: available
-                            ) {
-                                SwapRow(exerciseName: exercise.name, suggestion: suggestion) {
-                                    viewModel.swapExercise(named: exercise.name, with: $0)
+                            HStack {
+                                if let missing = viewModel.missingEquipment(
+                                    for: exercise, available: available
+                                ) {
+                                    NeedsEquipmentLabel(equipment: missing)
                                 }
+                                Spacer()
+                                ReplaceMenu(
+                                    exerciseName: exercise.name, onChoose: chooseReplacement
+                                )
                             }
                         }
                     }
@@ -85,8 +91,29 @@ struct SavedWorkoutEditorView: View {
                     viewModel.addExercise(named: $0)
                 }
             }
+            .sheet(item: $replacing, onDismiss: replaceExercise) { request in
+                ReplaceExerciseView(
+                    request: request, savedNames: viewModel.exerciseNames,
+                    alreadyAdded: viewModel.exercises.map(\.name),
+                    filters: viewModel.exerciseFilters
+                ) {
+                    replacement = (request.exerciseName, $0)
+                }
+            }
             .errorAlert($viewModel.errorMessage)
             .onAppear { viewModel.load() }
         }
+    }
+
+    private func chooseReplacement(_ request: ReplaceRequest) {
+        viewModel.exerciseFilters.startNextSearch()
+        replacing = request
+    }
+
+    /// Runs once the sheet has closed, because an error alert can't appear while it's open.
+    private func replaceExercise() {
+        guard let replacement else { return }
+        viewModel.replaceExercise(named: replacement.old, with: replacement.new)
+        self.replacement = nil
     }
 }

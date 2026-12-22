@@ -38,9 +38,7 @@ final class StarterWorkoutViewModel {
     func missingEquipment(
         for exercise: PlannedExercise, available: AvailableEquipment
     ) -> Equipment? {
-        library.exercise(named: exercise.name).map(\.equipment).flatMap {
-            available[$0] ? nil : $0
-        }
+        library.missingEquipment(for: exercise.name, available: available)
     }
 
     /// Saves the workout if needed, then starts it. Returns nil if it couldn't be started.

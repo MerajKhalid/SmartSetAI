@@ -55,23 +55,26 @@ final class SavedWorkoutEditorViewModel {
         exercises.append(PlannedExercise(name: trimmed, setCount: Self.defaultSetCount))
     }
 
-    /// Set when the exercise needs equipment the user doesn't have.
-    func swapSuggestion(
+    func missingEquipment(
         for exercise: PlannedExercise, available: AvailableEquipment
-    ) -> SwapSuggestion? {
-        library.swapSuggestion(
-            for: exercise.name, available: available, excluding: exercises.map(\.name)
-        )
+    ) -> Equipment? {
+        library.missingEquipment(for: exercise.name, available: available)
     }
 
-    /// Keeps the position and number of sets. Does nothing if the new one is already listed.
-    func swapExercise(named name: String, with newName: String) {
-        guard let index = exercises.firstIndex(where: { $0.name == name }),
-              !exercises.contains(where: {
-                  $0.name.compare(newName, options: .caseInsensitive) == .orderedSame
-              })
+    /// Keeps the position and number of sets.
+    func replaceExercise(named name: String, with newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, name.compare(trimmed, options: .caseInsensitive) != .orderedSame,
+              let index = exercises.firstIndex(where: { $0.name == name })
         else { return }
-        exercises[index].name = newName
+        let isListed = exercises.contains {
+            $0.name.compare(trimmed, options: .caseInsensitive) == .orderedSame
+        }
+        if isListed {
+            errorMessage = WorkoutRepositoryError.exerciseAlreadyInWorkout.localizedDescription
+        } else {
+            exercises[index].name = trimmed
+        }
     }
 
     /// Returns true if the workout was saved.

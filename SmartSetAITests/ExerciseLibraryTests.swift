@@ -130,6 +130,22 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertFalse(substitutes.contains { [.barbell, .machine].contains($0.equipment) })
     }
 
+    func testSimilarExercises() {
+        let noBarbell = AvailableEquipment(missing: [.barbell])
+        XCTAssertEqual(
+            names(small.similar(to: "barbell bench press", available: noBarbell)),
+            ["Dumbbell Bench Press"]
+        )
+        // Made up by the user, so it's matched by name.
+        XCTAssertEqual(
+            names(small.similar(to: "Squat", available: .everything, excluding: ["goblet squat"])),
+            ["Barbell Squat"]
+        )
+        XCTAssertEqual(small.similar(to: "Zzz", available: .everything), [])
+        let real = ExerciseLibrary.bundled.similar(to: "Barbell Squat", available: .everything)
+        XCTAssertEqual(real.count, 10)
+    }
+
     // MARK: Equipment setting
 
     func testEverythingIsAvailableByDefault() {
