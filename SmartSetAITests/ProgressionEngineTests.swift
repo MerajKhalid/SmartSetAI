@@ -16,15 +16,17 @@ final class ProgressionEngineTests: XCTestCase {
     /// - Parameter workouts: Sets of each workout, newest first, two days apart. Weights are in `unit`.
     private func recommend(
         _ workouts: [[(Double, Int)]], unit: WeightUnit = .lb, range: RepRange? = nil,
-        newestDaysAgo: Int = 2, lastDoneDaysAgo: Int? = nil
-    ) -> Recommendation {
+        dumbbells: Bool = false, newestDaysAgo: Int = 2, lastDoneDaysAgo: Int? = nil
+    ) -> Recommendation? {
         let past = workouts.enumerated().map { index, sets in
             PastWorkout(
                 date: daysAgo(newestDaysAgo + index * 2),
                 sets: sets.map { PastSet(weightKg: unit.toKg($0.0), reps: $0.1) }
             )
         }
-        return ProgressionEngine(range: range ?? .standard, unit: unit, calendar: utc).recommend(
+        return ProgressionEngine(
+            range: range ?? .standard, unit: unit, usesDumbbells: dumbbells, calendar: utc
+        ).recommend(
             from: ExerciseHistory(
                 workouts: past, lastDone: lastDoneDaysAgo.map(daysAgo) ?? past.first?.date
             ),
@@ -32,140 +34,164 @@ final class ProgressionEngineTests: XCTestCase {
         )
     }
 
-    private func check(
-        _ result: Recommendation, _ title: String?, _ reason: String, unit: WeightUnit = .lb,
-        line: UInt = #line
-    ) {
-        XCTAssertEqual(result.title(unit: unit, locale: english), title, line: line)
-        XCTAssertEqual(result.reasonText(unit: unit, locale: english), reason, line: line)
+    /// - Parameter last: The heaviest weight last time, or nil if it's the first time.
+    private func nextSet(
+        after done: [(Double, Int)], last: (Double, Int)?, dumbbells: Bool = false
+    ) -> Recommendation? {
+        ProgressionEngine(range: .standard, unit: .lb, usesDumbbells: dumbbells).recommend(
+            after: done.map { PastSet(weightKg: WeightUnit.lb.toKg($0.0), reps: $0.1) },
+            startingWith: recommend(last.map { [[$0]] } ?? [])
+        )
     }
 
-    func testFirstWorkoutHasNoNumbers() {
-        let result = recommend([])
-        XCTAssertNil(result.weightKg)
-        check(result, nil, "First time: pick a weight you can lift 6–8 times")
+    private func check(
+        _ result: Recommendation?, _ title: String?, _ reason: String? = nil,
+        unit: WeightUnit = .lb, line: UInt = #line
+    ) {
+        XCTAssertEqual(result?.title(unit: unit, locale: english), title, line: line)
+        if let reason {
+            XCTAssertEqual(result?.reasonText(unit: unit, locale: english), reason, line: line)
+        }
+    }
+
+    func testFirstWorkoutHasNoWeight() {
+        check(recommend([]), nil, "First time: pick a weight you can lift 6–8 times")
         check(recommend([[]]), nil, "First time: pick a weight you can lift 6–8 times")
     }
 
     func testRepsDecideTheNextWeight() {
-        check(recommend([[(135, 5)]]), "Try 130 lb × 6", "Only 5 reps at 135 lb → −5 lb")
-        check(recommend([[(135, 6)]]), "Try 135 lb × 7", "6 reps at 135 lb last time → aim for 7")
-        check(recommend([[(135, 8)]]), "Try 135 lb × 9", "8 reps at 135 lb last time → aim for 9")
-        check(recommend([[(135, 9)]]), "Try 140 lb × 6", "Hit 9 reps at 135 lb → +5 lb")
-        check(recommend([[(135, 1)]]), "Try 130 lb × 6", "Only 1 rep at 135 lb → −5 lb")
-        XCTAssertEqual(
-            recommend([[(135, 9)]]).reason,
-            .aboveRange(reps: 9, weightKg: WeightUnit.lb.toKg(135), stepKg: WeightUnit.lb.toKg(5))
-        )
+        check(recommend([[(135, 1)]]), "Use 130 lb", "Only 1 rep at 135 lb")
+        check(recommend([[(135, 5)]]), "Use 130 lb", "Only 5 reps at 135 lb")
+        check(recommend([[(135, 6)]]), "Stay at 135 lb", "6 reps at 135 lb last time")
+        check(recommend([[(135, 8)]]), "Stay at 135 lb", "8 reps at 135 lb last time")
+        check(recommend([[(135, 9)]]), "Use 140 lb", "Hit 9 reps at 135 lb")
     }
 
     func testKilogramsUseTheirOwnStep() {
-        check(
-            recommend([[(60, 9)]], unit: .kg), "Try 62.5 kg × 6", "Hit 9 reps at 60 kg → +2.5 kg",
-            unit: .kg
-        )
-        XCTAssertEqual(recommend([[(60, 5)]], unit: .kg).weightKg, 57.5)
+        check(recommend([[(60, 9)]], unit: .kg), "Use 62.5 kg", "Hit 9 reps at 60 kg", unit: .kg)
+        check(recommend([[(60, 5)]], unit: .kg), "Use 57.5 kg", unit: .kg)
+    }
+
+    func testDumbbellsLandOnWholeSteps() {
+        check(recommend([[(12, 9)]], dumbbells: true), "Use 15 lb")
+        check(recommend([[(12, 5)]], dumbbells: true), "Use 10 lb")
+        check(recommend([[(12, 7)]], dumbbells: true), "Stay at 12 lb")
+        check(recommend([[(4, 5)]], dumbbells: true), "Stay at 4 lb")
+        check(recommend([[(11, 9)]], unit: .kg, dumbbells: true), "Use 12.5 kg", unit: .kg)
+        check(nextSet(after: [(12, 9)], last: (12, 7), dumbbells: true), "Next set: use 15 lb")
+        // Whole steps stay whole at every size, despite converting to kilograms.
+        for weight in stride(from: 10.0, through: 150, by: 5) {
+            check(recommend([[(weight, 9)]], dumbbells: true), "Use \(Int(weight) + 5) lb")
+            check(recommend([[(weight, 5)]], dumbbells: true), "Use \(Int(weight) - 5) lb")
+        }
+        // Other equipment just adds a step.
+        check(recommend([[(12, 9)]]), "Use 17 lb")
     }
 
     func testFirstSetDecidesEvenWhenLaterSetsFail() {
-        XCTAssertEqual(recommend([[(100, 9), (100, 8), (100, 7)]]).title(unit: .lb), "Try 105 lb × 6")
-        XCTAssertEqual(recommend([[(100, 5), (100, 5), (100, 4)]]).title(unit: .lb), "Try 95 lb × 6")
-        XCTAssertEqual(recommend([[(100, 7), (100, 6), (100, 5)]]).title(unit: .lb), "Try 100 lb × 8")
+        check(recommend([[(100, 9), (100, 8), (100, 7)]]), "Use 105 lb")
+        check(recommend([[(100, 5), (100, 5), (100, 4)]]), "Use 95 lb")
+        check(recommend([[(100, 7), (100, 6), (100, 5)]]), "Stay at 100 lb")
     }
 
     func testWarmUpsAndLighterSetsAreIgnored() {
         let result = recommend([[(45, 12), (95, 5), (135, 7), (115, 12)]])
-        XCTAssertEqual(result.title(unit: .lb), "Try 135 lb × 8")
-        XCTAssertEqual(result.previousWeightKg, WeightUnit.lb.toKg(135))
+        check(result, "Stay at 135 lb")
+        XCTAssertEqual(result?.warmUpBelowKg, WeightUnit.lb.toKg(135))
     }
 
     func testCustomRanges() {
         let range = RepRange(low: 10, high: 15)
-        XCTAssertEqual(recommend([[(50, 9)]], range: range).title(unit: .lb), "Try 45 lb × 10")
-        XCTAssertEqual(recommend([[(50, 15)]], range: range).title(unit: .lb), "Try 50 lb × 16")
-        XCTAssertEqual(recommend([[(50, 16)]], range: range).title(unit: .lb), "Try 55 lb × 10")
+        check(recommend([[(50, 9)]], range: range), "Use 45 lb")
+        check(recommend([[(50, 15)]], range: range), "Stay at 50 lb")
+        check(recommend([[(50, 16)]], range: range), "Use 55 lb")
         // With a low of 1, no completed set can be below the range.
-        XCTAssertEqual(
-            recommend([[(50, 1)]], range: RepRange(low: 1, high: 3)).title(unit: .lb), "Try 50 lb × 2"
-        )
+        check(recommend([[(50, 1)]], range: RepRange(low: 1, high: 3)), "Stay at 50 lb")
     }
 
     func testLongBreakStartsAtThreeWeeks() {
-        XCTAssertEqual(recommend([[(200, 7)]], newestDaysAgo: 20).title(unit: .lb), "Try 200 lb × 8")
+        check(recommend([[(200, 7)]], newestDaysAgo: 20), "Stay at 200 lb")
         check(
-            recommend([[(200, 7)]], newestDaysAgo: 21), "Try 180 lb × 7",
+            recommend([[(200, 7)]], newestDaysAgo: 21), "Use 180 lb",
             "21 days since last time → ease back in"
         )
-        // It wins over going heavier, and the reps stay in the range.
-        XCTAssertEqual(recommend([[(135, 12)]], newestDaysAgo: 40).title(unit: .lb), "Try 120 lb × 8")
-        XCTAssertEqual(recommend([[(135, 3)]], newestDaysAgo: 40).title(unit: .lb), "Try 120 lb × 6")
+        // It wins over going heavier.
+        check(recommend([[(135, 12)]], newestDaysAgo: 40), "Use 120 lb")
     }
 
     func testDoingItInAnotherWorkoutIsNotABreak() {
-        XCTAssertEqual(
-            recommend([[(200, 7)]], newestDaysAgo: 30, lastDoneDaysAgo: 3).title(unit: .lb),
-            "Try 200 lb × 8"
-        )
+        check(recommend([[(200, 7)]], newestDaysAgo: 30, lastDoneDaysAgo: 3), "Stay at 200 lb")
     }
 
     func testPlateauNeedsThreeWorkoutsWithoutProgress() {
         check(
-            recommend([[(100, 7)], [(100, 6)], [(100, 7)]]), "Try 90 lb × 7",
+            recommend([[(100, 7)], [(100, 6)], [(100, 7)]]), "Use 90 lb",
             "No progress in 3 workouts at 100 lb → go lighter, then build up"
         )
-        let stillProgressing: [[[(Double, Int)]]] = [
-            [[(100, 7)], [(100, 7)]],
-            [[(100, 8)], [(100, 7)], [(100, 7)]],
-            [[(100, 7)], [(100, 8)], [(100, 7)]],
-            [[(100, 7)], [(100, 7)], [(95, 9)]],
-            // The first workout after a deload.
-            [[(90, 7)], [(100, 7)], [(100, 7)], [(100, 7)]],
-        ]
-        for workouts in stillProgressing {
-            guard case .addRep = recommend(workouts).reason else {
-                XCTFail("\(workouts)")
-                continue
-            }
-        }
+        check(recommend([[(100, 7)], [(100, 7)]]), "Stay at 100 lb")
+        check(recommend([[(100, 8)], [(100, 7)], [(100, 7)]]), "Stay at 100 lb")
+        check(recommend([[(100, 7)], [(100, 8)], [(100, 7)]]), "Stay at 100 lb")
+        check(recommend([[(100, 7)], [(100, 7)], [(95, 9)]]), "Stay at 100 lb")
+        // The first workout after a deload.
+        check(recommend([[(90, 7)], [(100, 7)], [(100, 7)], [(100, 7)]]), "Stay at 90 lb")
     }
 
     func testLeavingTheRangeWinsOverAPlateau() {
-        XCTAssertEqual(
-            recommend([[(100, 9)], [(100, 9)], [(100, 9)]]).title(unit: .lb), "Try 105 lb × 6"
-        )
-        XCTAssertEqual(
-            recommend([[(100, 5)], [(100, 5)], [(100, 5)]]).title(unit: .lb), "Try 95 lb × 6"
-        )
+        check(recommend([[(100, 9)], [(100, 9)], [(100, 9)]]), "Use 105 lb")
+        check(recommend([[(100, 5)], [(100, 5)], [(100, 5)]]), "Use 95 lb")
     }
 
-    func testBodyWeightOnlyChangesReps() {
-        check(recommend([[(0, 12)]]), "Try 13 reps", "12 reps last time → aim for 13")
-        XCTAssertEqual(recommend([[(0, 3)]]).title(unit: .lb), "Try 4 reps")
-        XCTAssertEqual(recommend([[(0, 7)], [(0, 7)], [(0, 7)]]).title(unit: .lb), "Try 8 reps")
-        check(
-            recommend([[(0, 12)]], newestDaysAgo: 30), "Try 12 reps",
-            "30 days since last time → ease back in"
-        )
+    func testNoAddedWeightMeansNoSuggestion() {
+        XCTAssertNil(recommend([[(0, 12)]]))
+        XCTAssertNil(recommend([[(0, 3)]], newestDaysAgo: 30))
+        XCTAssertNil(nextSet(after: [(0, 12)], last: (0, 12)))
     }
 
     func testVeryLightWeightsAreNeverReducedToNothing() {
-        XCTAssertEqual(recommend([[(5, 4)]]).title(unit: .lb), "Try 5 lb × 5")
-        XCTAssertEqual(recommend([[(5, 7)]], newestDaysAgo: 30).title(unit: .lb), "Try 5 lb × 7")
-        XCTAssertEqual(recommend([[(5, 7)], [(5, 7)], [(5, 7)]]).title(unit: .lb), "Try 5 lb × 8")
+        check(recommend([[(5, 4)]]), "Stay at 5 lb")
+        check(recommend([[(5, 7)]], newestDaysAgo: 30), "Use 5 lb")
+        check(recommend([[(5, 7)], [(5, 7)], [(5, 7)]]), "Stay at 5 lb")
     }
 
-    func testRepeatedPoundIncreasesStayRound() {
-        var pounds = 45.0
-        for _ in 0..<50 {
-            let kg = recommend([[(pounds, 9)]]).weightKg!
-            pounds += 5
-            XCTAssertEqual(WeightUnit.lb.fromKg(kg), pounds, accuracy: 0.0001)
-        }
+    // MARK: Next set
+
+    func testASetJustDoneDecidesTheNextOne() {
+        check(
+            nextSet(after: [(135, 9)], last: (135, 7)), "Next set: use 140 lb",
+            "Hit 9 reps at 135 lb"
+        )
+        check(
+            nextSet(after: [(135, 7)], last: (135, 7)), "Next set: stay at 135 lb",
+            "Did 7 reps at 135 lb"
+        )
+        check(
+            nextSet(after: [(135, 5)], last: (135, 7)), "Next set: use 130 lb",
+            "Only 5 reps at 135 lb"
+        )
+        // Nothing done yet.
+        check(nextSet(after: [], last: (135, 9)), "Use 140 lb")
+    }
+
+    func testTheLatestSetWinsAndCanKeepGoingUpOrDown() {
+        check(nextSet(after: [(135, 9), (140, 9)], last: (135, 7)), "Next set: use 145 lb")
+        check(nextSet(after: [(135, 9), (140, 6)], last: (135, 7)), "Next set: stay at 140 lb")
+        check(nextSet(after: [(135, 5), (130, 5)], last: (135, 7)), "Next set: use 125 lb")
+    }
+
+    func testWarmUpsAndDropSetsDoNotChangeTheNextSet() {
+        check(nextSet(after: [(45, 12), (95, 10)], last: (135, 9)), "Use 140 lb")
+        check(nextSet(after: [(135, 7), (95, 15)], last: (135, 7)), "Next set: stay at 135 lb")
+        // Starting lighter because it was suggested isn't a warm-up.
+        check(nextSet(after: [(130, 9)], last: (135, 5)), "Next set: use 135 lb")
+    }
+
+    func testEverySetCountsTheFirstTime() {
+        check(nextSet(after: [(45, 12)], last: nil), "Next set: use 50 lb")
     }
 
     func testExplanationUsesTheChosenNumbers() {
-        XCTAssertTrue(RepRange.standard.explanation.contains("reaches 9 reps"))
-        XCTAssertTrue(RepRange.standard.explanation.contains("At 5 or fewer"))
+        XCTAssertTrue(RepRange.standard.explanation.contains("Do 9 or more"))
+        XCTAssertTrue(RepRange.standard.explanation.contains("Do 5 or fewer"))
         XCTAssertFalse(RepRange(low: 1, high: 3).explanation.contains("lighter"))
     }
 

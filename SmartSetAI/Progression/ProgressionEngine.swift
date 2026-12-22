@@ -19,28 +19,30 @@ struct ExerciseHistory: Equatable {
     var lastDone: Date?
 }
 
+/// The weight to use. Never says how many reps to do.
 struct Recommendation: Equatable {
     /// Why, with the numbers behind it, so the advice can always be explained.
     enum Reason: Equatable {
         case firstTime(RepRange)
         case longBreak(days: Int)
-        case aboveRange(reps: Int, weightKg: Double, stepKg: Double)
-        case belowRange(reps: Int, weightKg: Double, stepKg: Double)
+        case aboveRange(reps: Int, weightKg: Double)
+        case belowRange(reps: Int, weightKg: Double)
         case plateau(workouts: Int, weightKg: Double)
-        case addRep(reps: Int, weightKg: Double)
+        case stay(reps: Int, weightKg: Double)
     }
 
     /// Nil the first time, when there's nothing to base a weight on.
     let weightKg: Double?
-    let reps: Int
-    /// The heaviest weight last time.
-    let previousWeightKg: Double?
+    /// Sets lighter than this are warm-ups, which the suggestion isn't for.
+    let warmUpBelowKg: Double
     let reason: Reason
+    /// True when it's based on a set just done, rather than on earlier workouts.
+    var isForNextSet = false
 }
 
-/// Suggests the next weight and reps with double progression: add reps at the same weight, then
-/// add weight and start again from fewer reps. Plain math, so the same history always gives the
-/// same advice.
+/// Suggests the next weight with double progression: do more reps at the same weight, then add
+/// weight and build the reps up again. Plain math, so the same history always gives the same
+/// advice.
 struct ProgressionEngine {
     static let longBreakDays = 21
     static let plateauWorkouts = 3
@@ -49,60 +51,75 @@ struct ProgressionEngine {
     let range: RepRange
     /// Weights change by a round number in this unit.
     let unit: WeightUnit
+    /// Dumbbells only come in whole steps, so 12 lb goes to 15 lb rather than 17 lb.
+    var usesDumbbells = false
     var calendar = Calendar.current
 
-    func recommend(from history: ExerciseHistory, on today: Date) -> Recommendation {
+    /// What to start with today. Nil when the exercise was done without any added weight.
+    func recommend(from history: ExerciseHistory, on today: Date) -> Recommendation? {
         guard let latest = history.workouts.first, let last = decidingSet(latest) else {
-            return Recommendation(
-                weightKg: nil, reps: range.low, previousWeightKg: nil, reason: .firstTime(range)
-            )
+            return Recommendation(weightKg: nil, warmUpBelowKg: 0, reason: .firstTime(range))
         }
-        func suggest(_ weightKg: Double, _ reps: Int, _ reason: Recommendation.Reason) -> Recommendation {
-            Recommendation(
-                weightKg: weightKg, reps: reps, previousWeightKg: last.weightKg, reason: reason
-            )
+        guard last.weightKg > 0 else { return nil }
+        func suggest(_ weightKg: Double, _ reason: Recommendation.Reason) -> Recommendation {
+            Recommendation(weightKg: weightKg, warmUpBelowKg: last.weightKg, reason: reason)
         }
-        let addRep = suggest(
-            last.weightKg, last.reps + 1, .addRep(reps: last.reps, weightKg: last.weightKg)
-        )
-        let hasWeight = last.weightKg > 0
 
         let days = daysBetween(max(latest.date, history.lastDone ?? latest.date), today)
         if days >= Self.longBreakDays {
+            return suggest(muchLighter(last.weightKg) ?? last.weightKg, .longBreak(days: days))
+        }
+        let change = change(after: last)
+        if case .stay = change.reason, isPlateau(history.workouts),
+           let lighter = muchLighter(last.weightKg) {
             return suggest(
-                muchLighter(last.weightKg) ?? last.weightKg,
-                hasWeight ? range.clamp(last.reps) : last.reps, .longBreak(days: days)
+                lighter, .plateau(workouts: Self.plateauWorkouts, weightKg: last.weightKg)
             )
         }
-        guard hasWeight else { return addRep }
+        return suggest(change.weightKg, change.reason)
+    }
 
-        let stepKg = unit.toKg(step)
-        if last.reps > range.high {
-            return suggest(
-                unit.toKg(shown(last.weightKg) + step), range.low,
-                .aboveRange(reps: last.reps, weightKg: last.weightKg, stepKg: stepKg)
+    /// What to use for the next set, going by the sets done so far today. Until a set that isn't
+    /// a warm-up is done, that's still the starting suggestion.
+    func recommend(
+        after done: [PastSet], startingWith start: Recommendation?
+    ) -> Recommendation? {
+        var result = start
+        var warmUpBelowKg = min(start?.warmUpBelowKg ?? 0, start?.weightKg ?? 0)
+        for set in done where set.weightKg > 0 && shown(set.weightKg) >= shown(warmUpBelowKg) {
+            let change = change(after: set)
+            // Going lighter makes the lighter weight the real one, not a warm-up.
+            warmUpBelowKg = min(warmUpBelowKg, change.weightKg)
+            result = Recommendation(
+                weightKg: change.weightKg, warmUpBelowKg: warmUpBelowKg, reason: change.reason,
+                isForNextSet: true
             )
         }
-        if last.reps < range.low {
-            let lighter = shown(last.weightKg) - step
-            guard lighter > 0 else { return addRep }
-            return suggest(
-                unit.toKg(lighter), range.low,
-                .belowRange(reps: last.reps, weightKg: last.weightKg, stepKg: stepKg)
-            )
-        }
-        if isPlateau(history.workouts), let lighter = muchLighter(last.weightKg) {
-            return suggest(
-                lighter, range.clamp(last.reps),
-                .plateau(workouts: Self.plateauWorkouts, weightKg: last.weightKg)
-            )
-        }
-        return addRep
+        return result
     }
 
     // MARK: - Helpers
 
     private var step: Double { unit == .lb ? 5 : 2.5 }
+
+    /// One step heavier or lighter if the reps left the range, or else the same weight.
+    private func change(after set: PastSet) -> (weightKg: Double, reason: Recommendation.Reason) {
+        let current = shown(set.weightKg)
+        // The tiny amounts stop a whole number of steps from being rounded the wrong way.
+        if set.reps > range.high {
+            let heavier = usesDumbbells
+                ? ((current / step + 1e-6).rounded(.down) + 1) * step : current + step
+            return (unit.toKg(heavier), .aboveRange(reps: set.reps, weightKg: set.weightKg))
+        }
+        if set.reps < range.low {
+            let lighter = usesDumbbells
+                ? ((current / step - 1e-6).rounded(.up) - 1) * step : current - step
+            if lighter > 0 {
+                return (unit.toKg(lighter), .belowRange(reps: set.reps, weightKg: set.weightKg))
+            }
+        }
+        return (set.weightKg, .stay(reps: set.reps, weightKg: set.weightKg))
+    }
 
     /// The first set at the heaviest weight: past the warm-ups, but before getting tired.
     private func decidingSet(_ workout: PastWorkout) -> PastSet? {

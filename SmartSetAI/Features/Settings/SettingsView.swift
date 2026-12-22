@@ -9,7 +9,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Toggle("Suggest weight and reps", isOn: $suggests)
+                    Toggle("Suggest weights", isOn: $suggests)
                     if suggests {
                         // Each limit stops at the other, so the range can't turn upside down.
                         Stepper(

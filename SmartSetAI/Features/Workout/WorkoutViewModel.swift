@@ -16,14 +16,27 @@ struct SetDraft: Identifiable, Equatable {
     var isValid: Bool { weightKg != nil && reps != nil }
 }
 
-struct WorkoutEntry: Identifiable, Equatable {
+struct WorkoutEntry: Identifiable {
     let id: PersistentIdentifier
     let exercise: ExerciseLink
     /// What was lifted the last time this exercise was done.
     let lastTime: [SetRow]
-    /// What to do this time. Nil when suggestions are off or the workout is over.
-    let recommendation: Recommendation?
+    /// What earlier workouts suggest. Nil when suggestions are off or the workout is over.
+    let startingRecommendation: Recommendation?
+    /// Nil when suggestions are off or the workout is over.
+    let engine: ProgressionEngine?
     var sets: [SetDraft]
+
+    /// The weight to use next. Worked out from the sets each time, so marking one done or not
+    /// done updates it. Nil once there are no sets left to use it for.
+    var recommendation: Recommendation? {
+        guard let engine, !sets.allSatisfy(\.isCompleted) else { return nil }
+        let done = sets.filter(\.isCompleted).compactMap { set -> PastSet? in
+            guard let weightKg = set.weightKg, let reps = set.reps else { return nil }
+            return PastSet(weightKg: weightKg, reps: reps)
+        }
+        return engine.recommend(after: done, startingWith: startingRecommendation)
+    }
 }
 
 @Observable
@@ -152,21 +165,20 @@ final class WorkoutViewModel {
 
     // MARK: - Suggestions
 
-    /// False once every set the suggestion applies to already has its numbers.
+    /// False once every set the suggestion applies to already has its weight.
     func canUseRecommendation(for entry: WorkoutEntry) -> Bool {
         !setsToFill(in: entry).isEmpty
     }
 
+    /// Fills in the weight only. The reps are up to the user.
     func useRecommendation(forEntry id: PersistentIdentifier) {
         guard let entry = entries.first(where: { $0.id == id }),
-              let recommendation = entry.recommendation, let weightKg = recommendation.weightKg
+              let weightKg = entry.recommendation?.weightKg
         else { return }
         for set in setsToFill(in: entry) {
             edit(set.id) {
                 $0.weightKg = weightKg
                 $0.weightText = unit.editableText(kg: weightKg, locale: locale)
-                $0.reps = recommendation.reps
-                $0.repsText = repsText(recommendation.reps)
             }
         }
     }
@@ -181,8 +193,8 @@ final class WorkoutViewModel {
             guard !set.isCompleted else { return false }
             // Body weight sets start at 0 rather than empty, so no reps also means blank.
             guard let current = set.weightKg, current > 0 || set.reps != nil else { return true }
-            let isWarmUp = current < (recommendation.previousWeightKg ?? 0) - tolerance
-            let isFilled = abs(current - weightKg) < tolerance && set.reps == recommendation.reps
+            let isWarmUp = current < recommendation.warmUpBelowKg - tolerance
+            let isFilled = abs(current - weightKg) < tolerance
             return !isWarmUp && !isFilled
         }
     }
@@ -234,14 +246,25 @@ final class WorkoutViewModel {
             }
             entries = try workout.sortedEntries.compactMap { entry in
                 guard let exercise = entry.exercise else { return nil }
-                let usesBodyWeight = library.exercise(named: exercise.name)?.equipment == .bodyOnly
+                let equipment = library.exercise(named: exercise.name)?.equipment
+                let usesBodyWeight = equipment == .bodyOnly
+                let engine = workout.isActive ? repRange.map {
+                    ProgressionEngine(
+                        range: $0, unit: unit,
+                        usesDumbbells: usesDumbbells(exercise.name, equipment: equipment)
+                    )
+                } : nil
                 return WorkoutEntry(
                     id: entry.persistentModelID,
                     exercise: ExerciseLink(id: exercise.persistentModelID, name: exercise.name),
                     lastTime: try repository.previousSets(for: entry).map { SetRow($0) },
-                    recommendation: try recommendation(
-                        for: entry, in: workout, usesBodyWeight: usesBodyWeight
-                    ),
+                    startingRecommendation: try engine.flatMap {
+                        let history = try repository.history(for: entry)
+                        // "Pick a weight" makes no sense for push-ups.
+                        if usesBodyWeight && history.workouts.isEmpty { return nil }
+                        return $0.recommend(from: history, on: workout.date)
+                    },
+                    engine: engine,
                     sets: entry.sortedSets.map { draft($0, usesBodyWeight: usesBodyWeight) }
                 )
             }
@@ -253,19 +276,9 @@ final class WorkoutViewModel {
         }
     }
 
-    private func recommendation(
-        for entry: WorkoutExercise, in workout: WorkoutSession, usesBodyWeight: Bool
-    ) throws -> Recommendation? {
-        guard let repRange, workout.isActive else { return nil }
-        let history = try repository.history(for: entry)
-        // "Pick a weight" makes no sense for push-ups.
-        if usesBodyWeight && history.workouts.isEmpty { return nil }
-        return ProgressionEngine(range: repRange, unit: unit)
-            .recommend(from: history, on: workout.date)
-    }
-
-    private func repsText(_ reps: Int) -> String {
-        reps.formatted(.number.grouping(.never).locale(locale))
+    /// Exercises the user made up aren't in the library, so their name has to do.
+    private func usesDumbbells(_ name: String, equipment: Equipment?) -> Bool {
+        equipment.map { $0 == .dumbbell } ?? name.localizedCaseInsensitiveContains("dumbbell")
     }
 
     private func draft(_ set: ExerciseSet, usesBodyWeight: Bool) -> SetDraft {
@@ -275,7 +288,7 @@ final class WorkoutViewModel {
         return SetDraft(
             id: set.persistentModelID,
             weightText: isBlank ? "" : unit.editableText(kg: set.weightKg, locale: locale),
-            repsText: set.reps == 0 ? "" : repsText(set.reps),
+            repsText: set.reps == 0 ? "" : set.reps.formatted(.number.grouping(.never).locale(locale)),
             weightKg: isBlank ? nil : set.weightKg,
             reps: set.reps == 0 ? nil : set.reps,
             isCompleted: set.isCompleted

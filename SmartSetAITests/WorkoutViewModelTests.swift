@@ -196,14 +196,20 @@ final class WorkoutViewModelTests: XCTestCase {
         viewModel.entries[0].sets.map { "\($0.weightText) × \($0.repsText)" }
     }
 
-    func testUsingASuggestionSkipsFinishedAndWarmUpSets() throws {
+    private func title(_ viewModel: WorkoutViewModel) -> String? {
+        viewModel.entries[0].recommendation?.title(unit: .kg, locale: Locale(identifier: "en_US"))
+    }
+
+    func testUsingASuggestionChangesOnlyTheWeightOfSetsItIsFor() throws {
         let viewModel = try makeViewModel(after: [(40, 10), (60, 9), (60, 8), (60, 7)])
+        XCTAssertEqual(title(viewModel), "Use 62.5 kg")
         viewModel.toggleCompleted(set: viewModel.entries[0].sets[1].id)
-        XCTAssertEqual(viewModel.entries[0].recommendation?.title(unit: .kg), "Try 62.5 kg × 6")
+        XCTAssertEqual(title(viewModel), "Next set: use 62.5 kg")
         XCTAssertTrue(viewModel.canUseRecommendation(for: viewModel.entries[0]))
 
+        // The warm-up and the finished set are left alone.
         viewModel.useRecommendation(forEntry: viewModel.entries[0].id)
-        let expected = ["40 × 10", "60 × 9", "62.5 × 6", "62.5 × 6"]
+        let expected = ["40 × 10", "60 × 9", "62.5 × 8", "62.5 × 7"]
         XCTAssertEqual(texts(viewModel), expected)
         XCTAssertFalse(viewModel.canUseRecommendation(for: viewModel.entries[0]))
         // It was saved, not just shown.
@@ -211,24 +217,49 @@ final class WorkoutViewModelTests: XCTestCase {
         XCTAssertEqual(texts(viewModel), expected)
     }
 
-    func testUsingALighterSuggestionLeavesNothingToFill() throws {
-        let viewModel = try makeViewModel(after: [(60, 5), (60, 4)])
-        viewModel.useRecommendation(forEntry: viewModel.entries[0].id)
-        XCTAssertEqual(texts(viewModel), ["57.5 × 6", "57.5 × 6"])
+    func testMarkingASetDoneOrNotUpdatesTheSuggestion() throws {
+        let viewModel = try makeViewModel(after: [(60, 7), (60, 7)])
+        XCTAssertEqual(title(viewModel), "Stay at 60 kg")
         XCTAssertFalse(viewModel.canUseRecommendation(for: viewModel.entries[0]))
+        let first = viewModel.entries[0].sets[0].id
+        viewModel.setReps("9", forSet: first)
+        XCTAssertEqual(title(viewModel), "Stay at 60 kg")
+        viewModel.toggleCompleted(set: first)
+        XCTAssertEqual(title(viewModel), "Next set: use 62.5 kg")
+        viewModel.toggleCompleted(set: first)
+        XCTAssertEqual(title(viewModel), "Stay at 60 kg")
+
+        // Nothing is left to suggest once every set is done.
+        viewModel.toggleCompleted(set: first)
+        viewModel.toggleCompleted(set: viewModel.entries[0].sets[1].id)
+        XCTAssertNil(title(viewModel))
     }
 
     func testBlankSetsAreFilled() throws {
-        let viewModel = try makeViewModel(after: [(60, 7)])
+        let viewModel = try makeViewModel(after: [(60, 9)])
         try fill(viewModel, weight: "", reps: "")
         viewModel.useRecommendation(forEntry: viewModel.entries[0].id)
-        XCTAssertEqual(texts(viewModel), ["60 × 8"])
+        XCTAssertEqual(texts(viewModel), ["62.5 × "])
+        viewModel.load(unit: .kg, repRange: .standard)
+        XCTAssertEqual(texts(viewModel), ["62.5 × "])
+    }
+
+    func testDumbbellsAreRecognized() throws {
+        let lastWeek = start.addingTimeInterval(-7 * 86_400)
+        let names = ["Dumbbell Bench Press", "My dumbbell move", "Barbell Squat"]
+        try repository.logWorkout(at: lastWeek, names.map { ($0, [(11, 9)]) })
+        let viewModel = try makeViewModel()
+        names.forEach { viewModel.addExercise(named: $0) }
+        viewModel.load(unit: .kg, repRange: .standard)
+        XCTAssertEqual(
+            viewModel.entries.dropFirst().map { $0.recommendation?.weightKg }, [12.5, 12.5, 13.5]
+        )
     }
 
     func testSuggestionsFollowTheSettings() throws {
         let viewModel = try makeViewModel(after: [(60, 9)])
         viewModel.load(unit: .kg, repRange: RepRange(low: 8, high: 12))
-        XCTAssertEqual(viewModel.entries[0].recommendation?.title(unit: .kg), "Try 60 kg × 10")
+        XCTAssertEqual(title(viewModel), "Stay at 60 kg")
         viewModel.load(unit: .kg, repRange: nil)
         XCTAssertNil(viewModel.entries[0].recommendation)
         XCTAssertFalse(viewModel.canUseRecommendation(for: viewModel.entries[0]))
@@ -247,6 +278,8 @@ final class WorkoutViewModelTests: XCTestCase {
         let viewModel = try makeViewModel(after: [(60, 9)])
         viewModel.toggleCompleted(set: try firstSet(viewModel).id)
         XCTAssertTrue(viewModel.finish())
+        // Even with a set left to do, added to correct the past workout.
+        viewModel.addSet(toEntry: viewModel.entries[0].id)
         XCTAssertNil(viewModel.entries[0].recommendation)
     }
 

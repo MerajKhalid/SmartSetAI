@@ -1,31 +1,35 @@
 import Foundation
 
 extension Recommendation {
-    /// For example "Try 140 lb × 6". Nil when there are no numbers to try.
+    /// For example "Use 140 lb" or "Next set: stay at 135 lb". Nil when there's no weight.
     func title(unit: WeightUnit, locale: Locale = .current) -> String? {
         guard let weightKg else { return nil }
-        guard weightKg > 0 else { return "Try \(reps) reps" }
-        return "Try \(unit.format(kg: weightKg, locale: locale)) × \(reps)"
+        let weight = unit.format(kg: weightKg, locale: locale)
+        var isSame = false
+        if case .stay = reason { isSame = true }
+        if isForNextSet { return "Next set: \(isSame ? "stay at" : "use") \(weight)" }
+        return "\(isSame ? "Stay at" : "Use") \(weight)"
     }
 
     func reasonText(unit: WeightUnit, locale: Locale = .current) -> String {
-        func weight(_ kg: Double) -> String { unit.format(kg: kg, locale: locale) }
-        func count(_ reps: Int) -> String { reps == 1 ? "1 rep" : "\(reps) reps" }
+        func done(_ reps: Int, _ kg: Double) -> String {
+            "\(reps) \(reps == 1 ? "rep" : "reps") at \(unit.format(kg: kg, locale: locale))"
+        }
         switch reason {
         case .firstTime(let range):
             let times = range.high == 1 ? "once" : "\(range.text) times"
             return "First time: pick a weight you can lift \(times)"
         case .longBreak(let days):
             return "\(days) days since last time → ease back in"
-        case .aboveRange(let done, let kg, let step):
-            return "Hit \(count(done)) at \(weight(kg)) → +\(weight(step))"
-        case .belowRange(let done, let kg, let step):
-            return "Only \(count(done)) at \(weight(kg)) → −\(weight(step))"
+        case .aboveRange(let reps, let kg):
+            return "Hit \(done(reps, kg))"
+        case .belowRange(let reps, let kg):
+            return "Only \(done(reps, kg))"
         case .plateau(let workouts, let kg):
-            return "No progress in \(workouts) workouts at \(weight(kg)) → go lighter, then build up"
-        case .addRep(let done, let kg):
-            let last = kg > 0 ? "\(count(done)) at \(weight(kg))" : count(done)
-            return "\(last) last time → aim for \(reps)"
+            let weight = unit.format(kg: kg, locale: locale)
+            return "No progress in \(workouts) workouts at \(weight) → go lighter, then build up"
+        case .stay(let reps, let kg):
+            return isForNextSet ? "Did \(done(reps, kg))" : "\(done(reps, kg)) last time"
         }
     }
 }

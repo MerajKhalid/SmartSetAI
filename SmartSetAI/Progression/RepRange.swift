@@ -30,10 +30,10 @@ struct RepRange: RawRepresentable, Equatable {
 
     /// Tells the user what the range does.
     var explanation: String {
-        let heavier = "If your first set at your heaviest weight reaches \(high + 1) reps, you'll be told to go heavier."
+        let heavier = "Do \(high + 1) or more reps and you'll be told to go heavier."
         // Nobody logs a set of 0 reps, so a low of 1 never suggests going lighter.
         guard low > 1 else { return heavier }
-        return heavier + " At \(low - 1) or fewer, you'll be told to go lighter."
+        return heavier + " Do \(low - 1) or fewer and you'll be told to go lighter."
     }
 
     func clamp(_ reps: Int) -> Int { (low...high).clamp(reps) }
