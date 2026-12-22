@@ -75,6 +75,30 @@ final class SmartSetAIUITests: XCTestCase {
         XCTAssertEqual(weight.value as? String, "135")
         XCTAssertFalse(app.buttons["Done, Bench set 1"].isSelected)
         attachScreenshot("again")
+
+        // 8 reps is inside the default range of 6 to 8, so it suggests one more.
+        XCTAssertTrue(app.staticTexts["Try 135 lb × 9"].exists)
+        let use = app.buttons["Use suggestion, Bench"]
+        use.tap()
+        XCTAssertTrue(use.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(app.textFields["Reps, Bench set 1"].value as? String, "9")
+        attachScreenshot("suggestion-used")
+
+        // Suggestions can be turned off.
+        app.navigationBars["Push Day"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 10))
+        app.buttons["Settings"].tap()
+        let toggle = app.switches["Suggest weight and reps"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        attachScreenshot("settings")
+        // Only the switch at the end of the row responds to taps.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["activeWorkout"].waitForExistence(timeout: 10))
+        app.buttons["activeWorkout"].tap()
+        XCTAssertTrue(app.textFields["Weight, Bench set 1"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Try 135 lb × 9"].exists)
     }
 
     @MainActor
