@@ -7,17 +7,14 @@ struct EquipmentSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    ForEach(Equipment.allCases.filter { $0 != .bodyOnly }) { equipment in
-                        Toggle(equipment.displayName, isOn: $available[equipment])
-                    }
-                } footer: {
-                    Text("""
-                        Turn off what you don't have, and you'll get substitutes for exercises \
-                        that need it. "Other equipment" covers things like boxes, sleds and dip \
-                        bars. Some body weight exercises, such as pull-ups, still need a bar.
-                        """)
-                }
+                EquipmentChecklist(
+                    options: Equipment.ownable, selection: $available.owned,
+                    footer: """
+                        Check everything you have, and you'll get substitutes for exercises that \
+                        need something else. "Other equipment" covers things like boxes, sleds \
+                        and dip bars. Some body weight exercises, such as pull-ups, still need a bar.
+                        """
+                )
             }
             .navigationTitle("My Equipment")
             .navigationBarTitleDisplayMode(.inline)

@@ -15,6 +15,14 @@ struct LibraryExercise: Decodable, Identifiable, Hashable {
     let primaryMuscles: [Muscle]
     let secondaryMuscles: [Muscle]
     let instructions: [String]
+
+    /// Every muscle worked, main ones first. For example "Chest, also shoulders and triceps".
+    var musclesText: String {
+        let main = primaryMuscles.map(\.displayName).formatted(.list(type: .and))
+        guard !secondaryMuscles.isEmpty else { return main }
+        let others = secondaryMuscles.map { $0.displayName.lowercased() }
+        return "\(main), also \(others.formatted(.list(type: .and)))"
+    }
 }
 
 /// Raw values are the names used in the data file.
@@ -31,6 +39,9 @@ enum Equipment: String, Decodable, CaseIterable, Identifiable {
     case exerciseBall = "exercise ball"
     case foamRoll = "foam roll"
     case other
+
+    /// Everything except body weight, which everyone has.
+    static let ownable = allCases.filter { $0 != .bodyOnly }
 
     var id: String { rawValue }
 

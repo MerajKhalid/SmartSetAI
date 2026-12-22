@@ -54,14 +54,18 @@ final class ExerciseLibraryTests: XCTestCase {
 
     func testFilters() {
         XCTAssertEqual(names(small.search(muscle: .quadriceps)), ["Barbell Squat", "Goblet Squat"])
-        XCTAssertEqual(names(small.search(equipment: .dumbbell)), ["Dumbbell Bench Press"])
+        XCTAssertEqual(names(small.search(equipment: [.dumbbell])), ["Dumbbell Bench Press"])
         XCTAssertEqual(
             names(small.search(available: AvailableEquipment(missing: [.barbell]))),
             ["Dumbbell Bench Press", "Goblet Squat"]
         )
         XCTAssertEqual(
-            names(small.search("squat", muscle: .quadriceps, equipment: .barbell)),
+            names(small.search("squat", muscle: .quadriceps, equipment: [.barbell])),
             ["Barbell Squat"]
+        )
+        XCTAssertEqual(
+            names(small.search(equipment: [.dumbbell, .kettlebells])),
+            ["Dumbbell Bench Press", "Goblet Squat"]
         )
         XCTAssertEqual(small.search("bench", muscle: .quadriceps), [])
     }
@@ -135,6 +139,25 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertFalse(reloaded[.barbell])
         XCTAssertFalse(reloaded[.curlBar])
         XCTAssertTrue(reloaded[.cable])
+    }
+
+    func testSelectingAndDeselectingAllEquipment() {
+        var available = AvailableEquipment.everything
+        XCTAssertEqual(available.owned, Set(Equipment.ownable))
+        available.owned = []
+        XCTAssertEqual(Equipment.allCases.filter { available[$0] }, [.bodyOnly])
+        available.owned = [.dumbbell, .bands]
+        XCTAssertEqual(AvailableEquipment(rawValue: available.rawValue).owned, [.dumbbell, .bands])
+        available.owned = Set(Equipment.ownable)
+        XCTAssertEqual(available, .everything)
+    }
+
+    func testListsEveryMuscle() {
+        XCTAssertEqual(make("A").musclesText, "Chest")
+        XCTAssertEqual(
+            make("A", secondary: [.shoulders, .triceps]).musclesText,
+            "Chest, also shoulders and triceps"
+        )
     }
 
     func testBodyWeightIsAlwaysAvailable() {

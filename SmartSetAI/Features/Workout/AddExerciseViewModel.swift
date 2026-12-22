@@ -39,6 +39,17 @@ final class AddExerciseViewModel {
             .filter { !saved.contains($0.name.lowercased()) }
     }
 
+    /// The typed text, if it can be added as the user's own exercise. Nil when it's blank or
+    /// the same exercise is already in the results.
+    func customName(available: AvailableEquipment) -> String? {
+        let results = savedResults(available: available)
+            + libraryResults(available: available).map(\.name)
+        let isListed = results.contains {
+            $0.compare(typedName, options: .caseInsensitive) == .orderedSame
+        }
+        return typedName.isEmpty || isListed ? nil : typedName
+    }
+
     /// Returns true if the exercise can be added right away. Otherwise sets `unavailablePick`.
     func pick(_ name: String, available: AvailableEquipment) -> Bool {
         guard let exercise = filters.library.exercise(named: name),

@@ -6,7 +6,8 @@ import Observation
 final class LibraryViewModel {
     var searchText = ""
     var muscle: Muscle?
-    var equipment: Equipment?
+    /// Empty means any equipment.
+    var equipment: Set<Equipment> = []
     var onlyAvailable = false
 
     @ObservationIgnored let library: ExerciseLibrary
@@ -15,7 +16,16 @@ final class LibraryViewModel {
         self.library = library
     }
 
-    var isFiltering: Bool { muscle != nil || equipment != nil || onlyAvailable }
+    var isFiltering: Bool { muscle != nil || !equipment.isEmpty || onlyAvailable }
+
+    /// For example "Any", "Barbell" or "3 selected".
+    var equipmentText: String {
+        switch equipment.count {
+        case 0: "Any"
+        case 1: equipment.first?.displayName ?? ""
+        default: "\(equipment.count) selected"
+        }
+    }
 
     func results(available: AvailableEquipment) -> [LibraryExercise] {
         library.search(

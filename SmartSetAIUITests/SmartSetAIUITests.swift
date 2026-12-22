@@ -86,13 +86,30 @@ final class SmartSetAIUITests: XCTestCase {
         app.tabBars.buttons["Library"].tap()
         XCTAssertTrue(app.buttons["My Equipment"].waitForExistence(timeout: 10))
         app.buttons["My Equipment"].tap()
-        let barbell = app.switches["Barbell"]
+        let barbell = app.buttons["Barbell"]
         XCTAssertTrue(barbell.waitForExistence(timeout: 10))
-        // The row is wide, and only the switch at its end responds to taps.
-        barbell.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        XCTAssertEqual(barbell.value as? String, "0")
+        XCTAssertTrue(barbell.isSelected)
+        app.buttons["Deselect All"].tap()
+        XCTAssertFalse(barbell.isSelected)
+        XCTAssertFalse(app.buttons["Dumbbells"].isSelected)
+        app.buttons["Select All"].tap()
+        barbell.tap()
+        XCTAssertFalse(barbell.isSelected)
+        XCTAssertTrue(app.buttons["Dumbbells"].isSelected)
         attachScreenshot("equipment")
         app.buttons["Done"].tap()
+
+        // The equipment filter takes several choices.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Equipment'")).firstMatch.tap()
+        let dumbbells = app.buttons["Dumbbells"]
+        XCTAssertTrue(dumbbells.waitForExistence(timeout: 10))
+        dumbbells.tap()
+        app.buttons["Kettlebells"].tap()
+        XCTAssertTrue(dumbbells.isSelected && app.buttons["Kettlebells"].isSelected)
+        attachScreenshot("filter")
+        app.buttons["Deselect All"].tap()
+        XCTAssertFalse(dumbbells.isSelected)
+        app.navigationBars.buttons.firstMatch.tap()
 
         // The library explains what's missing and what to do instead.
         let search = app.searchFields.firstMatch
@@ -111,11 +128,13 @@ final class SmartSetAIUITests: XCTestCase {
         app.buttons["Quick Workout"].tap()
         XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
         app.buttons["Add Exercise"].tap()
-        let field = app.textFields["Exercise name"]
+        let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(barbellBench)
-        app.buttons["Add"].tap()
+        attachScreenshot("add-exercise")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", barbellBench))
+            .firstMatch.tap()
         XCTAssertTrue(app.buttons["Add Anyway"].waitForExistence(timeout: 10))
         attachScreenshot("warning")
         app.buttons["Add Anyway"].tap()
@@ -147,11 +166,11 @@ final class SmartSetAIUITests: XCTestCase {
     @MainActor
     private func addExercise(_ name: String, in app: XCUIApplication) {
         app.buttons["Add Exercise"].tap()
-        let field = app.textFields["Exercise name"]
+        let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(name)
-        app.buttons["Add"].tap()
+        app.buttons["Add “\(name)”"].tap()
         XCTAssertTrue(app.steppers.containing(.staticText, identifier: name).firstMatch
             .waitForExistence(timeout: 10) || app.staticTexts[name].exists)
     }

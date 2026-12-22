@@ -21,15 +21,15 @@ struct AddExerciseView: View {
         let library = viewModel.libraryResults(available: available)
         NavigationStack {
             Form {
-                Section {
-                    TextField("Exercise name", text: Bindable(viewModel.filters).searchText)
-                        .textInputAutocapitalization(.words)
-                    Button("Add") { pick(viewModel.typedName) }
-                        .disabled(viewModel.typedName.isEmpty)
-                } footer: {
-                    Text("Search below, or type any name to add your own.")
+                if let custom = viewModel.customName(available: available) {
+                    Section {
+                        Button("Add “\(custom)”", systemImage: "plus") { pick(custom) }
+                    } footer: {
+                        Text("Adds it as your own exercise.")
+                    }
                 }
-                LibraryFilters(viewModel: viewModel.filters)
+                // Folded away so that search results stay visible above the keyboard.
+                DisclosureGroup("Filters") { LibraryFilters(viewModel: viewModel.filters) }
                 if !saved.isEmpty {
                     Section("Your exercises") {
                         ForEach(saved, id: \.self) { name in
@@ -50,6 +50,12 @@ struct AddExerciseView: View {
             }
             .navigationTitle("Add Exercise")
             .navigationBarTitleDisplayMode(.inline)
+            .searchable(
+                text: Bindable(viewModel.filters).searchText,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Search or type your own"
+            )
+            .textInputAutocapitalization(.words)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

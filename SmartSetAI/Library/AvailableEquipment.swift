@@ -22,6 +22,12 @@ struct AvailableEquipment: RawRepresentable, Equatable {
         missing.map(\.rawValue).sorted().joined(separator: ",")
     }
 
+    /// Everything the user has, not counting body weight.
+    var owned: Set<Equipment> {
+        get { Set(Equipment.ownable).subtracting(missing) }
+        set { self = AvailableEquipment(missing: Set(Equipment.ownable).subtracting(newValue)) }
+    }
+
     /// Setting body weight to false has no effect, because it's always available.
     subscript(equipment: Equipment) -> Bool {
         get { !missing.contains(equipment) }

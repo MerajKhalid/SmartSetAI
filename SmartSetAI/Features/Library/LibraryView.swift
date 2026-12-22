@@ -22,7 +22,10 @@ struct LibraryView: View {
             .navigationDestination(for: LibraryExercise.self) {
                 LibraryExerciseView(exercise: $0, library: viewModel.library)
             }
-            .searchable(text: $viewModel.searchText, prompt: "Search exercises")
+            .searchable(
+                text: $viewModel.searchText,
+                placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises"
+            )
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("My Equipment", systemImage: "slider.horizontal.3") {
@@ -44,9 +47,18 @@ struct LibraryFilters: View {
                 Text("Any").tag(Muscle?.none)
                 ForEach(Muscle.allCases) { Text($0.displayName).tag(Optional($0)) }
             }
-            Picker("Equipment", selection: $viewModel.equipment) {
-                Text("Any").tag(Equipment?.none)
-                ForEach(Equipment.allCases) { Text($0.displayName).tag(Optional($0)) }
+            NavigationLink {
+                Form {
+                    EquipmentChecklist(
+                        options: Equipment.allCases, selection: $viewModel.equipment,
+                        footer: "Shows exercises that use any of the ones you check. "
+                            + "Check none to see everything."
+                    )
+                }
+                .navigationTitle("Equipment")
+                .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                LabeledContent("Equipment", value: viewModel.equipmentText)
             }
             Toggle("Only what I can do", isOn: $viewModel.onlyAvailable)
         }
@@ -60,7 +72,7 @@ struct LibraryExerciseRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(exercise.name)
-            Text(exercise.primaryMuscles.map(\.displayName).formatted(.list(type: .and)))
+            Text(exercise.musclesText)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if !available[exercise.equipment] {

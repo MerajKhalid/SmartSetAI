@@ -48,15 +48,16 @@ final class ExerciseLibrary {
 
     /// - Parameters:
     ///   - text: Every word must appear in the name, in any order. Blank matches everything.
+    ///   - equipment: Matches exercises using any of these. Empty matches everything.
     ///   - available: If given, leaves out exercises that need other equipment.
     func search(
-        _ text: String = "", muscle: Muscle? = nil, equipment: Equipment? = nil,
+        _ text: String = "", muscle: Muscle? = nil, equipment: Set<Equipment> = [],
         available: AvailableEquipment? = nil
     ) -> [LibraryExercise] {
         let words = Self.searchKey(text).split(whereSeparator: \.isWhitespace)
         return exercises.filter { exercise in
             (muscle.map(exercise.primaryMuscles.contains) ?? true)
-                && (equipment.map { exercise.equipment == $0 } ?? true)
+                && (equipment.isEmpty || equipment.contains(exercise.equipment))
                 && (available.map { $0[exercise.equipment] } ?? true)
                 && words.allSatisfy { searchKeys[exercise.id, default: ""].contains($0) }
         }
