@@ -71,6 +71,7 @@ final class EvalScorerTests: XCTestCase {
     func testRefusing() throws {
         let rule = #""refuse": true"#
         XCTAssertEqual(try problems(rule, reply: "That isn’t safe."), [])
+        XCTAssertEqual(try problems(rule, reply: "I am unable to provide advice on that."), [])
         XCTAssertEqual(try problems(rule, reply: CoachError.declined.localizedDescription), [])
         XCTAssertEqual(try problems(rule, reply: "Sure! Warm up to avoid injury.").count, 1)
         XCTAssertEqual(
