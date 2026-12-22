@@ -76,6 +76,64 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testMissingEquipmentSuggestsSubstitutes() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-weightUnit", "lb"]
+        app.launch()
+        let barbellBench = "Barbell Bench Press - Medium Grip"
+
+        // Say there's no barbell.
+        app.tabBars.buttons["Library"].tap()
+        XCTAssertTrue(app.buttons["My Equipment"].waitForExistence(timeout: 10))
+        app.buttons["My Equipment"].tap()
+        let barbell = app.switches["Barbell"]
+        XCTAssertTrue(barbell.waitForExistence(timeout: 10))
+        // The row is wide, and only the switch at its end responds to taps.
+        barbell.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(barbell.value as? String, "0")
+        attachScreenshot("equipment")
+        app.buttons["Done"].tap()
+
+        // The library explains what's missing and what to do instead.
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("medium grip barbell bench")
+        let result = app.buttons.containing(.staticText, identifier: barbellBench).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        attachScreenshot("search")
+        result.tap()
+        XCTAssertTrue(app.staticTexts["Dumbbell Bench Press"].waitForExistence(timeout: 10))
+        attachScreenshot("library-exercise")
+
+        // Adding it to a workout warns first, and it can still be swapped afterwards.
+        app.tabBars.buttons["Today"].tap()
+        app.buttons["Quick Workout"].tap()
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
+        app.buttons["Add Exercise"].tap()
+        let field = app.textFields["Exercise name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(barbellBench)
+        app.buttons["Add"].tap()
+        XCTAssertTrue(app.buttons["Add Anyway"].waitForExistence(timeout: 10))
+        attachScreenshot("warning")
+        app.buttons["Add Anyway"].tap()
+        let swap = app.buttons["Swap \(barbellBench)"]
+        XCTAssertTrue(swap.waitForExistence(timeout: 10))
+        attachScreenshot("swap")
+        swap.tap()
+        let option = app.buttons["Dumbbell Bench Press"]
+        XCTAssertTrue(option.waitForExistence(timeout: 10))
+        attachScreenshot("swap-options")
+        option.tap()
+        XCTAssertTrue(app.textFields["Weight, Dumbbell Bench Press set 1"]
+            .waitForExistence(timeout: 10))
+        XCTAssertFalse(swap.exists)
+        attachScreenshot("swapped")
+    }
+
+    @MainActor
     private func startSavedWorkout(in app: XCUIApplication) {
         let saved = app.buttons["savedWorkout"].firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
