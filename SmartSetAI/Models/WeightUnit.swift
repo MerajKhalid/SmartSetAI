@@ -21,10 +21,10 @@ enum WeightUnit: String, CaseIterable, Identifiable {
         self == .kg ? kg : kg / Self.kgPerLb
     }
 
-    /// For example "135 lb". Two decimals, so 1.25 kg plates display exactly.
-    func format(kg: Double, locale: Locale = .current) -> String {
+    /// For example "135 lb". Two decimals by default, so 1.25 kg plates display exactly.
+    func format(kg: Double, maxDecimals: Int = 2, locale: Locale = .current) -> String {
         let number = fromKg(kg).formatted(
-            .number.precision(.fractionLength(0...2)).locale(locale)
+            .number.precision(.fractionLength(0...maxDecimals)).locale(locale)
         )
         return "\(number) \(rawValue)"
     }

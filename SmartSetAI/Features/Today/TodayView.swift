@@ -16,15 +16,8 @@ struct TodayView: View {
         NavigationStack {
             List {
                 ForEach(viewModel.groups) { group in
-                    Section(group.name) {
-                        ForEach(group.rows) { row in
-                            SetRowView(row: row, unit: unit)
-                                .swipeActions {
-                                    Button("Delete", role: .destructive) {
-                                        viewModel.deleteSet(id: row.id)
-                                    }
-                                }
-                        }
+                    ExerciseGroupSection(group: group, unit: unit) { id in
+                        viewModel.deleteSet(id: id)
                     }
                 }
             }
@@ -38,12 +31,16 @@ struct TodayView: View {
                 }
             }
             .navigationTitle("Today")
+            .navigationDestination(for: ExerciseLink.self) { link in
+                ExerciseDetailView(repository: repository, exercise: link)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Picker("Weight unit", selection: $unit) {
                         ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .fixedSize()
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Add Set", systemImage: "plus") { isAddingSet = true }

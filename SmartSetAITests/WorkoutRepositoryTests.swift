@@ -96,4 +96,12 @@ final class WorkoutRepositoryTests: XCTestCase {
         XCTAssertTrue(try container.mainContext.fetch(FetchDescriptor<ExerciseSet>()).isEmpty)
         XCTAssertEqual(try repository.exercises().count, 1)
     }
+
+    /// Regression test: the app once crashed because nothing kept the container alive.
+    func testRepositoryKeepsItsContainerAlive() throws {
+        let repository = SwiftDataWorkoutRepository(
+            container: try SwiftDataWorkoutRepository.makeContainer(inMemory: true)
+        )
+        XCTAssertTrue(try repository.sessions().isEmpty)
+    }
 }
