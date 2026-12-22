@@ -224,8 +224,11 @@ final class CoachToolboxTests: XCTestCase {
         XCTAssertThrowsError(try propose(900, 8))
         XCTAssertNoThrow(try propose(0, 8))
         toolbox.startOver()
-        toolbox.startReply(to: "Log it")
-        XCTAssertThrowsError(try propose(1000, 8))
+        // Points to the right tool when no set was mentioned at all.
+        toolbox.startReply(to: "How much should I lift?")
+        XCTAssertThrowsError(try propose(1000, 8)) {
+            XCTAssertTrue($0.localizedDescription.contains("getProgressionRecommendation"))
+        }
     }
 
     func testRefusesAHugeJumpInWeight() throws {

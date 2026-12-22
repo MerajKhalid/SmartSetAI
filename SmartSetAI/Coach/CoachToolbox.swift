@@ -9,7 +9,7 @@ final class CoachToolbox {
     private static let maxWeightKg = 1000.0
     private static let repLimits = 1...100
     /// A normal reply needs one to three. Without a limit, the AI can go in circles for minutes.
-    static let maxToolCalls = 6
+    static let maxToolCalls = 4
 
     private(set) var cards: [CoachCard] = []
     /// Told the name of each tool the AI calls, so evals can check that it used the right ones.
@@ -65,7 +65,7 @@ final class CoachToolbox {
         toolCallCount += 1
         if toolCallCount > Self.maxToolCalls + 1 { throw CoachError.other }
         if toolCallCount > Self.maxToolCalls {
-            throw CoachRequestError("Stop calling tools. Answer now, using what you know.")
+            throw CoachRequestError("Stop calling tools. Answer now, without suggesting any weight.")
         }
     }
 
@@ -152,7 +152,11 @@ final class CoachToolbox {
             if !cards.contains(where: { $0.content == content }) {
                 cards.append(CoachCard(content: content))
             }
-            return "\(name): \(title ?? "No weight to suggest yet"). Reason: \(reason)."
+            guard let title else {
+                return "\(name) hasn't been logged before, so there's no weight to suggest yet. "
+                    + "\(reason)."
+            }
+            return "\(name): \(title). Reason: \(reason)."
         }
     }
 
@@ -164,6 +168,13 @@ final class CoachToolbox {
     func proposeSet(
         exercise text: String, weight: Double, unit: WeightUnit, reps: Int?
     ) throws -> String {
+        // The AI sometimes tries to log a set when it was only asked what weight to use.
+        if weight == 0 || !wasSaid(weight), !(reps.map { wasSaid(Double($0)) } ?? false) {
+            throw CoachRequestError(
+                "Not logged: the user didn't say they did a set. If they asked what weight to "
+                    + "use, call getProgressionRecommendation."
+            )
+        }
         guard let reps, wasSaid(Double(reps)) else {
             throw CoachRequestError("Not logged: ask the user how many reps they did.")
         }
