@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// One exercise in a saved workout, as entered by the user.
-struct PlannedExercise: Equatable {
+struct PlannedExercise: Hashable {
     var name: String
     var setCount: Int
 }
