@@ -9,7 +9,11 @@ struct SmartSetAIApp: App {
         // UI tests use temporary storage so they never touch real workouts.
         let inMemory = ProcessInfo.processInfo.arguments.contains("-uiTesting")
         if inMemory {
-            UserDefaults.standard.removeObject(forKey: AvailableEquipment.storageKey)
+            for key in [
+                AvailableEquipment.storageKey, RepRange.storageKey, RepRange.suggestionsKey,
+            ] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
         }
         repository = Result {
             SwiftDataWorkoutRepository(

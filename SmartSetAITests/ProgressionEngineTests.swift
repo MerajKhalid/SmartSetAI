@@ -163,6 +163,12 @@ final class ProgressionEngineTests: XCTestCase {
         }
     }
 
+    func testExplanationUsesTheChosenNumbers() {
+        XCTAssertTrue(RepRange.standard.explanation.contains("reaches 9 reps"))
+        XCTAssertTrue(RepRange.standard.explanation.contains("At 5 or fewer"))
+        XCTAssertFalse(RepRange(low: 1, high: 3).explanation.contains("lighter"))
+    }
+
     func testRepRangeIsSavedAsText() {
         XCTAssertEqual(RepRange.standard.rawValue, "6-8")
         XCTAssertEqual(RepRange(rawValue: "10-15"), RepRange(low: 10, high: 15))

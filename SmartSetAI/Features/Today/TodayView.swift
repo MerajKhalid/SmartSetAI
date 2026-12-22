@@ -4,6 +4,7 @@ struct TodayView: View {
     @State private var viewModel: TodayViewModel
     @State private var path = NavigationPath()
     @State private var isCreating = false
+    @State private var isShowingSettings = false
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
     @Environment(\.scenePhase) private var scenePhase
     private let repository: any WorkoutRepository
@@ -89,6 +90,9 @@ struct TodayView: View {
                 }
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Picker("Weight unit", selection: $unit) {
                         ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
@@ -100,6 +104,7 @@ struct TodayView: View {
             .sheet(isPresented: $isCreating) {
                 SavedWorkoutEditorView(repository: repository) { viewModel.load() }
             }
+            .sheet(isPresented: $isShowingSettings) { SettingsView() }
             .errorAlert($viewModel.errorMessage)
             .onAppear { viewModel.load() }
             // The app may have been left open overnight, so "today" can change.

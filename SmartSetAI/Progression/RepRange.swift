@@ -28,6 +28,14 @@ struct RepRange: RawRepresentable, Equatable {
     /// For example "6–8", or just "5" when both ends are the same.
     var text: String { low == high ? "\(low)" : "\(low)–\(high)" }
 
+    /// Tells the user what the range does.
+    var explanation: String {
+        let heavier = "If your first set at your heaviest weight reaches \(high + 1) reps, you'll be told to go heavier."
+        // Nobody logs a set of 0 reps, so a low of 1 never suggests going lighter.
+        guard low > 1 else { return heavier }
+        return heavier + " At \(low - 1) or fewer, you'll be told to go lighter."
+    }
+
     func clamp(_ reps: Int) -> Int { (low...high).clamp(reps) }
 }
 
