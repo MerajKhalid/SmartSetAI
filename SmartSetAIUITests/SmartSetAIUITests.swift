@@ -308,6 +308,53 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testCoachLogsASetOnceConfirmed() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-coachScripted", "-weightUnit", "lb"]
+        app.launch()
+
+        // "Bench" is made up, so it has to be in the workout for the coach to know it.
+        app.buttons["Quick Workout"].tap()
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
+        addExercise("Bench", in: app)
+
+        app.tabBars.buttons["Coach"].tap()
+        XCTAssertTrue(app.buttons["Make me a dumbbell leg workout"].waitForExistence(timeout: 10))
+        attachScreenshot("coach-empty")
+        let field = app.descendants(matching: .any)["coachField"].firstMatch
+        field.tap()
+        field.typeText("I did 8 at 135")
+        app.buttons["Send"].tap()
+        let log = app.buttons["Log"]
+        XCTAssertTrue(log.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["135 lb × 8"].exists)
+        waitUntilStill(log)
+        attachScreenshot("coach-card")
+        log.tap()
+        XCTAssertTrue(log.waitForNonExistence(timeout: 10))
+        attachScreenshot("coach-logged")
+
+        // The workout, still open in the other tab, shows the set.
+        app.tabBars.buttons["Today"].tap()
+        let weight = app.textFields["Weight, Bench set 1"]
+        XCTAssertTrue(weight.waitForExistence(timeout: 10))
+        XCTAssertEqual(weight.value as? String, "135")
+        XCTAssertTrue(app.buttons["Done, Bench set 1"].isSelected)
+    }
+
+    @MainActor
+    func testCoachWithoutAIShowsWhy() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-coachUnavailable"]
+        app.launch()
+        app.tabBars.buttons["Coach"].tap()
+        XCTAssertTrue(app.staticTexts["Finish a workout to see what to lift next."]
+            .waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Send"].exists)
+        attachScreenshot("coach-unavailable")
+    }
+
+    @MainActor
     private func turnOnOnlyMyEquipment(in app: XCUIApplication) {
         let toggle = app.switches["Only my equipment"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
