@@ -1,0 +1,36 @@
+import Foundation
+
+/// The "equipment I have" setting. A string raw value lets `@AppStorage` save it.
+struct AvailableEquipment: RawRepresentable, Equatable {
+    static let storageKey = "missingEquipment"
+    static let everything = AvailableEquipment(missing: [])
+
+    /// Stores what's missing, rather than what's owned, so nothing is flagged by default.
+    private var missing: Set<Equipment>
+
+    init(missing: Set<Equipment>) {
+        self.missing = missing.subtracting([.bodyOnly])
+    }
+
+    init(rawValue: String) {
+        self.init(missing: Set(rawValue.split(separator: ",").compactMap {
+            Equipment(rawValue: String($0))
+        }))
+    }
+
+    var rawValue: String {
+        missing.map(\.rawValue).sorted().joined(separator: ",")
+    }
+
+    /// Setting body weight to false has no effect, because it's always available.
+    subscript(equipment: Equipment) -> Bool {
+        get { !missing.contains(equipment) }
+        set {
+            if newValue {
+                missing.remove(equipment)
+            } else if equipment != .bodyOnly {
+                missing.insert(equipment)
+            }
+        }
+    }
+}
