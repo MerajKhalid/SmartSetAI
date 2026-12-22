@@ -60,20 +60,22 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertEqual(names(library.search("chest press")), ["Machine Chest Press", "Bench Press"])
     }
 
+    func testExactNameComesFirst() {
+        let library = ExerciseLibrary(exercises: [make("Barbell Hack Squat"), make("Barbell Squat")])
+        XCTAssertEqual(
+            names(library.search(" barbell squat ")), ["Barbell Squat", "Barbell Hack Squat"]
+        )
+    }
+
     func testFilters() {
         XCTAssertEqual(names(small.search(muscle: .quadriceps)), ["Barbell Squat", "Goblet Squat"])
-        XCTAssertEqual(names(small.search(equipment: [.dumbbell])), ["Dumbbell Bench Press"])
         XCTAssertEqual(
             names(small.search(available: AvailableEquipment(missing: [.barbell]))),
             ["Dumbbell Bench Press", "Goblet Squat"]
         )
         XCTAssertEqual(
-            names(small.search("squat", muscle: .quadriceps, equipment: [.barbell])),
+            names(small.search("squat", muscle: .quadriceps, available: .init(missing: [.kettlebells]))),
             ["Barbell Squat"]
-        )
-        XCTAssertEqual(
-            names(small.search(equipment: [.dumbbell, .kettlebells])),
-            ["Dumbbell Bench Press", "Goblet Squat"]
         )
         XCTAssertEqual(small.search("bench", muscle: .quadriceps), [])
     }
@@ -158,6 +160,21 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertEqual(AvailableEquipment(rawValue: available.rawValue).owned, [.dumbbell, .bands])
         available.owned = Set(Equipment.ownable)
         XCTAssertEqual(available, .everything)
+    }
+
+    func testExplainsWhatIsHidden() {
+        XCTAssertEqual(
+            AvailableEquipment.everything.hidesText,
+            "Everything is checked in My Equipment, so this hides nothing."
+        )
+        XCTAssertEqual(
+            AvailableEquipment(missing: [.cable, .barbell]).hidesText,
+            "Hides exercises that need: Barbell, Cable machine"
+        )
+        XCTAssertEqual(
+            AvailableEquipment(missing: Set(Equipment.ownable)).hidesText,
+            "Hides exercises that need any of the 11 types you haven't checked."
+        )
     }
 
     func testListsEveryMuscle() {

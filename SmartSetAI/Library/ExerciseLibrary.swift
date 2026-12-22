@@ -49,17 +49,15 @@ final class ExerciseLibrary {
     /// - Parameters:
     ///   - text: Every word must appear in the name or main muscle, in any order, so "chest
     ///     press" finds bench presses. Blank matches everything.
-    ///   - equipment: Matches exercises using any of these. Empty matches everything.
     ///   - available: If given, leaves out exercises that need other equipment.
-    /// - Returns: Exercises whose name alone matches, A to Z, then the others, A to Z.
+    /// - Returns: An exact name first, then other names that match, then muscle matches. Each
+    ///   group is A to Z.
     func search(
-        _ text: String = "", muscle: Muscle? = nil, equipment: Set<Equipment> = [],
-        available: AvailableEquipment? = nil
+        _ text: String = "", muscle: Muscle? = nil, available: AvailableEquipment? = nil
     ) -> [LibraryExercise] {
         let words = Self.searchKey(text).split(whereSeparator: \.isWhitespace)
         let matches = exercises.filter { exercise in
             (muscle.map(exercise.primaryMuscles.contains) ?? true)
-                && (equipment.isEmpty || equipment.contains(exercise.equipment))
                 && (available.map { $0[exercise.equipment] } ?? true)
                 && words.allSatisfy { word in
                     nameKeys[exercise.id, default: ""].contains(word)
@@ -69,16 +67,16 @@ final class ExerciseLibrary {
         let isNameMatch = { (exercise: LibraryExercise) in
             words.allSatisfy { self.nameKeys[exercise.id, default: ""].contains($0) }
         }
-        return matches.filter(isNameMatch) + matches.filter { !isNameMatch($0) }
+        let exact = exercise(named: text)
+        let others = matches.filter { $0 != exact }
+        return matches.filter { $0 == exact }
+            + others.filter(isNameMatch) + others.filter { !isNameMatch($0) }
     }
 
     /// The best alternatives that work the same main muscle with the equipment available.
-    /// - Parameters:
-    ///   - equipment: If not empty, suggests only exercises using one of these.
-    ///   - excluding: Names not to suggest, such as those already in the workout.
+    /// - Parameter excluding: Names not to suggest, such as those already in the workout.
     func substitutes(
-        for exercise: LibraryExercise, available: AvailableEquipment,
-        equipment: Set<Equipment> = [], excluding: [String] = []
+        for exercise: LibraryExercise, available: AvailableEquipment, excluding: [String] = []
     ) -> [LibraryExercise] {
         let excluded = Set(excluding.map { $0.lowercased() })
         let nameWords = Self.movementWords(exercise.name)
@@ -86,7 +84,6 @@ final class ExerciseLibrary {
             .filter {
                 $0.id != exercise.id
                     && available[$0.equipment]
-                    && (equipment.isEmpty || equipment.contains($0.equipment))
                     && !excluded.contains($0.name.lowercased())
                     && !Set($0.primaryMuscles).isDisjoint(with: exercise.primaryMuscles)
             }

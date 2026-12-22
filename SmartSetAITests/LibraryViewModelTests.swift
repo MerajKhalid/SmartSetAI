@@ -12,20 +12,11 @@ final class LibraryViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.isFiltering)
         viewModel.searchText = "bench press"
         viewModel.muscle = .chest
-        viewModel.equipment = [.barbell]
         XCTAssertTrue(viewModel.isFiltering)
         XCTAssertTrue(viewModel.results(available: noBarbell).contains { $0.name == bench })
         viewModel.onlyAvailable = true
-        XCTAssertEqual(viewModel.results(available: noBarbell), [])
-    }
-
-    func testEquipmentText() {
-        let viewModel = LibraryViewModel()
-        XCTAssertEqual(viewModel.equipmentText, "Any")
-        viewModel.equipment = [.dumbbell]
-        XCTAssertEqual(viewModel.equipmentText, "Dumbbells")
-        viewModel.equipment = [.dumbbell, .bands]
-        XCTAssertEqual(viewModel.equipmentText, "2 selected")
+        XCTAssertFalse(viewModel.results(available: noBarbell).contains { $0.name == bench })
+        XCTAssertTrue(viewModel.results(available: .everything).contains { $0.name == bench })
     }
 
     // MARK: Hidden results
@@ -46,8 +37,6 @@ final class LibraryViewModelTests: XCTestCase {
         viewModel.muscle = nil
         viewModel.onlyAvailable = false
         XCTAssertEqual(hidden(), [])
-        viewModel.equipment = [.dumbbell]
-        XCTAssertTrue(hidden().contains("Barbell Squat"))
     }
 
     func testChestPressFindsTheHiddenBarbellBenchPress() {
@@ -60,25 +49,25 @@ final class LibraryViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.hiddenResults(available: noBarbell).contains { $0.name == bench })
     }
 
-    func testAlternativesRespectTheEquipmentFilterAndWhatIsOwned() throws {
+    func testAlternativesUseOnlyWhatIsOwned() throws {
         let viewModel = LibraryViewModel()
         let squat = try XCTUnwrap(viewModel.library.exercise(named: "Barbell Squat"))
-        viewModel.equipment = [.dumbbell, .barbell]
-        let options = viewModel.alternatives(to: squat, available: noBarbell)
+        let onlyDumbbells = AvailableEquipment(
+            missing: Set(Equipment.ownable).subtracting([.dumbbell])
+        )
+        let options = viewModel.alternatives(to: squat, available: onlyDumbbells)
         XCTAssertEqual(options.first?.name, "Dumbbell Squat")
-        XCTAssertTrue(options.allSatisfy { $0.equipment == .dumbbell })
+        XCTAssertTrue(options.allSatisfy { [.dumbbell, .bodyOnly].contains($0.equipment) })
     }
 
-    func testNextSearchKeepsOnlyTheEquipmentFilters() {
+    func testNextSearchKeepsOnlyTheEquipmentFilter() {
         let viewModel = LibraryViewModel()
         viewModel.searchText = "press"
         viewModel.muscle = .chest
-        viewModel.equipment = [.dumbbell]
         viewModel.onlyAvailable = true
         viewModel.startNextSearch()
         XCTAssertEqual(viewModel.searchText, "")
         XCTAssertNil(viewModel.muscle)
-        XCTAssertEqual(viewModel.equipment, [.dumbbell])
         XCTAssertTrue(viewModel.onlyAvailable)
     }
 
@@ -86,9 +75,8 @@ final class LibraryViewModelTests: XCTestCase {
         let viewModel = LibraryViewModel()
         XCTAssertEqual(viewModel.activeFilterCount, 0)
         viewModel.muscle = .chest
-        viewModel.equipment = [.dumbbell, .bands]
         viewModel.onlyAvailable = true
-        XCTAssertEqual(viewModel.activeFilterCount, 3)
+        XCTAssertEqual(viewModel.activeFilterCount, 2)
     }
 
     func testAddingUsesHiddenResults() throws {

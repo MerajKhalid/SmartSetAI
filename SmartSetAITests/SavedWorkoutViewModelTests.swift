@@ -49,7 +49,7 @@ final class SavedWorkoutViewModelTests: XCTestCase {
 
     func testFiltersStartFreshForEachWorkout() {
         let first = SavedWorkoutEditorViewModel(repository: repository)
-        first.exerciseFilters.equipment = [.dumbbell]
+        first.exerciseFilters.onlyAvailable = true
         let second = SavedWorkoutEditorViewModel(repository: repository)
         XCTAssertFalse(second.exerciseFilters.isFiltering)
     }

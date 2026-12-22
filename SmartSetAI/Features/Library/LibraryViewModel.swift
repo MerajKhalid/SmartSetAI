@@ -6,8 +6,7 @@ import Observation
 final class LibraryViewModel {
     var searchText = ""
     var muscle: Muscle?
-    /// Empty means any equipment.
-    var equipment: Set<Equipment> = []
+    /// Shows only exercises that can be done with My Equipment.
     var onlyAvailable = false
 
     @ObservationIgnored let library: ExerciseLibrary
@@ -16,7 +15,7 @@ final class LibraryViewModel {
         self.library = library
     }
 
-    /// Clears the text and muscle for finding the next exercise. Keeps the equipment filters,
+    /// Clears the text and muscle for finding the next exercise. Keeps the equipment filter,
     /// because what's available doesn't change partway through a workout.
     func startNextSearch() {
         searchText = ""
@@ -26,22 +25,12 @@ final class LibraryViewModel {
     var isFiltering: Bool { activeFilterCount > 0 }
 
     var activeFilterCount: Int {
-        [muscle != nil, !equipment.isEmpty, onlyAvailable].filter { $0 }.count
-    }
-
-    /// For example "Any", "Barbell" or "3 selected".
-    var equipmentText: String {
-        switch equipment.count {
-        case 0: "Any"
-        case 1: equipment.first?.displayName ?? ""
-        default: "\(equipment.count) selected"
-        }
+        [muscle != nil, onlyAvailable].filter { $0 }.count
     }
 
     func results(available: AvailableEquipment) -> [LibraryExercise] {
         library.search(
-            searchText, muscle: muscle, equipment: equipment,
-            available: onlyAvailable ? available : nil
+            searchText, muscle: muscle, available: onlyAvailable ? available : nil
         )
     }
 
@@ -49,18 +38,18 @@ final class LibraryViewModel {
     /// something is typed, because otherwise it would be most of the library.
     func hiddenResults(available: AvailableEquipment) -> [LibraryExercise] {
         guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              !equipment.isEmpty || onlyAvailable
+              onlyAvailable
         else { return [] }
         let shown = Set(results(available: available).map(\.id))
         return library.search(searchText, muscle: muscle).filter { !shown.contains($0.id) }
     }
 
-    /// What to do instead of a hidden exercise. Also respects the equipment filter.
+    /// What to do instead of a hidden exercise.
     func alternatives(
         to exercise: LibraryExercise, available: AvailableEquipment, excluding: [String] = []
     ) -> [LibraryExercise] {
         library.substitutes(
-            for: exercise, available: available, equipment: equipment, excluding: excluding
+            for: exercise, available: available, excluding: excluding
         )
     }
 }

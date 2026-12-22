@@ -14,6 +14,8 @@ final class SmartSetAIUITests: XCTestCase {
 
         // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
+        // The launch tests rotate the simulator, and it stays that way for the next test.
+        MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait }
 
         // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
     }
@@ -84,8 +86,8 @@ final class SmartSetAIUITests: XCTestCase {
 
         // Say there's no barbell.
         app.tabBars.buttons["Library"].tap()
-        XCTAssertTrue(app.buttons["My Equipment"].waitForExistence(timeout: 10))
-        app.buttons["My Equipment"].tap()
+        XCTAssertTrue(app.buttons["Edit My Equipment"].waitForExistence(timeout: 10))
+        app.buttons["Edit My Equipment"].tap()
         let barbell = app.buttons["Barbell"]
         XCTAssertTrue(barbell.waitForExistence(timeout: 10))
         XCTAssertTrue(barbell.isSelected)
@@ -98,18 +100,6 @@ final class SmartSetAIUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Dumbbells"].isSelected)
         attachScreenshot("equipment")
         app.buttons["Done"].tap()
-
-        // The equipment filter takes several choices.
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Equipment'")).firstMatch.tap()
-        let dumbbells = app.buttons["Dumbbells"]
-        XCTAssertTrue(dumbbells.waitForExistence(timeout: 10))
-        dumbbells.tap()
-        app.buttons["Kettlebells"].tap()
-        XCTAssertTrue(dumbbells.isSelected && app.buttons["Kettlebells"].isSelected)
-        attachScreenshot("filter")
-        app.buttons["Deselect All"].tap()
-        XCTAssertFalse(dumbbells.isSelected)
-        app.navigationBars.buttons.firstMatch.tap()
 
         // The library explains what's missing and what to do instead.
         let search = app.searchFields.firstMatch
@@ -159,14 +149,14 @@ final class SmartSetAIUITests: XCTestCase {
         app.launch()
 
         app.tabBars.buttons["Library"].tap()
-        XCTAssertTrue(app.buttons["My Equipment"].waitForExistence(timeout: 10))
-        app.buttons["My Equipment"].tap()
+        XCTAssertTrue(app.buttons["Edit My Equipment"].waitForExistence(timeout: 10))
+        app.buttons["Edit My Equipment"].tap()
         XCTAssertTrue(app.buttons["Barbell"].waitForExistence(timeout: 10))
         app.buttons["Barbell"].tap()
         app.buttons["Done"].tap()
 
         // In the library, an alternative opens its own page.
-        turnOnOnlyWhatICanDo(in: app)
+        turnOnOnlyMyEquipment(in: app)
         searchForHiddenSquat(in: app)
         attachScreenshot("hidden-library")
         app.staticTexts["Dumbbell Squat"].firstMatch.tap()
@@ -179,7 +169,7 @@ final class SmartSetAIUITests: XCTestCase {
         app.buttons["Add Exercise"].tap()
         XCTAssertTrue(app.staticTexts["Filters"].waitForExistence(timeout: 10))
         app.staticTexts["Filters"].tap()
-        turnOnOnlyWhatICanDo(in: app)
+        turnOnOnlyMyEquipment(in: app)
         XCTAssertTrue(app.staticTexts["Filters (1 on)"].waitForExistence(timeout: 10))
         app.staticTexts["Filters (1 on)"].tap()
         searchForHiddenSquat(in: app)
@@ -201,7 +191,7 @@ final class SmartSetAIUITests: XCTestCase {
         app.buttons["Add Exercise"].tap()
         XCTAssertTrue(app.staticTexts["Filters"].waitForExistence(timeout: 10))
         app.staticTexts["Filters"].tap()
-        turnOnOnlyWhatICanDo(in: app)
+        turnOnOnlyMyEquipment(in: app)
         addScreen.buttons["Cancel"].tap()
 
         // Still on for the next exercise in the same workout.
@@ -224,8 +214,8 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
-    private func turnOnOnlyWhatICanDo(in app: XCUIApplication) {
-        let toggle = app.switches["Only what I can do"]
+    private func turnOnOnlyMyEquipment(in app: XCUIApplication) {
+        let toggle = app.switches["Only my equipment"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         // The row is wide, and only the switch at its end responds to taps.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()

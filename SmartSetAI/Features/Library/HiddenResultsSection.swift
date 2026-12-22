@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Lists exercises that match the search but are hidden because of their equipment. Each one
-/// opens to show alternatives. Shows nothing if there are none.
+/// Lists exercises that match the search but are hidden because they need missing
+/// equipment. Each one opens to show alternatives. Shows nothing if there are none.
 struct HiddenResultsSection<Alternative: View, Original: View>: View {
     let exercises: [LibraryExercise]
-    let available: AvailableEquipment
     let alternatives: (LibraryExercise) -> [LibraryExercise]
     /// The row for one alternative.
     @ViewBuilder let alternative: (LibraryExercise) -> Alternative
@@ -16,14 +15,14 @@ struct HiddenResultsSection<Alternative: View, Original: View>: View {
             Section {
                 ForEach(exercises) { exercise in
                     HiddenResult(
-                        exercise: exercise, available: available, alternatives: alternatives,
+                        exercise: exercise, alternatives: alternatives,
                         alternative: alternative, original: original
                     )
                 }
             } header: {
                 Text("Hidden results")
             } footer: {
-                Text("Hidden because of the equipment they use. Tap one to see alternatives.")
+                Text("These need equipment you don't have. Tap one to see alternatives.")
             }
         }
     }
@@ -31,7 +30,6 @@ struct HiddenResultsSection<Alternative: View, Original: View>: View {
 
 private struct HiddenResult<Alternative: View, Original: View>: View {
     let exercise: LibraryExercise
-    let available: AvailableEquipment
     let alternatives: (LibraryExercise) -> [LibraryExercise]
     let alternative: (LibraryExercise) -> Alternative
     let original: (LibraryExercise) -> Original
@@ -44,7 +42,7 @@ private struct HiddenResult<Alternative: View, Original: View>: View {
             if isExpanded {
                 let options = alternatives(exercise)
                 if options.isEmpty {
-                    Text("Nothing similar works with this equipment.")
+                    Text("Nothing similar works with the equipment you have.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(options) { alternative($0) }
@@ -53,13 +51,7 @@ private struct HiddenResult<Alternative: View, Original: View>: View {
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(exercise.name)
-                if available[exercise.equipment] {
-                    Text("Uses \(exercise.equipment.displayName)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    NeedsEquipmentLabel(equipment: exercise.equipment)
-                }
+                NeedsEquipmentLabel(equipment: exercise.equipment)
             }
         }
     }

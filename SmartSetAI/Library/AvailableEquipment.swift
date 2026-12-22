@@ -28,6 +28,16 @@ struct AvailableEquipment: RawRepresentable, Equatable {
         set { self = AvailableEquipment(missing: Set(Equipment.ownable).subtracting(newValue)) }
     }
 
+    /// Explains what's hidden when only showing exercises that can be done.
+    var hidesText: String {
+        let names = Equipment.ownable.filter(missing.contains).map(\.displayName)
+        return switch names.count {
+        case 0: "Everything is checked in My Equipment, so this hides nothing."
+        case 1...3: "Hides exercises that need: \(names.joined(separator: ", "))"
+        default: "Hides exercises that need any of the \(names.count) types you haven't checked."
+        }
+    }
+
     /// Setting body weight to false has no effect, because it's always available.
     subscript(equipment: Equipment) -> Bool {
         get { !missing.contains(equipment) }

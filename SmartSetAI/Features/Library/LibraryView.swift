@@ -2,23 +2,27 @@ import SwiftUI
 
 struct LibraryView: View {
     @State private var viewModel = LibraryViewModel()
-    @State private var isEditingEquipment = false
     @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
 
     var body: some View {
         let results = viewModel.results(available: available)
+        let hidden = viewModel.hiddenResults(available: available)
         NavigationStack {
             List {
                 LibraryFilters(viewModel: viewModel)
-                Section("^[\(results.count) exercise](inflect: true)") {
-                    ForEach(results) { exercise in
-                        NavigationLink(value: exercise) {
-                            LibraryExerciseRow(exercise: exercise, available: available)
+                if !results.isEmpty {
+                    Section("^[\(results.count) exercise](inflect: true)") {
+                        ForEach(results) { exercise in
+                            NavigationLink(value: exercise) {
+                                LibraryExerciseRow(exercise: exercise, available: available)
+                            }
                         }
                     }
+                } else if hidden.isEmpty {
+                    Text("No exercises found").foregroundStyle(.secondary)
                 }
                 HiddenResultsSection(
-                    exercises: viewModel.hiddenResults(available: available), available: available,
+                    exercises: hidden,
                     alternatives: { viewModel.alternatives(to: $0, available: available) }
                 ) { alternative in
                     NavigationLink(value: alternative) {
@@ -36,20 +40,14 @@ struct LibraryView: View {
                 text: $viewModel.searchText,
                 placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises"
             )
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("My Equipment", systemImage: "slider.horizontal.3") {
-                        isEditingEquipment = true
-                    }
-                }
-            }
-            .sheet(isPresented: $isEditingEquipment) { EquipmentSettingsView() }
         }
     }
 }
 
 struct LibraryFilters: View {
     @Bindable var viewModel: LibraryViewModel
+    @State private var isEditingEquipment = false
+    @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
 
     var body: some View {
         Section {
@@ -57,20 +55,18 @@ struct LibraryFilters: View {
                 Text("Any").tag(Muscle?.none)
                 ForEach(Muscle.allCases) { Text($0.displayName).tag(Optional($0)) }
             }
-            NavigationLink {
-                Form {
-                    EquipmentChecklist(
-                        options: Equipment.allCases, selection: $viewModel.equipment,
-                        footer: "Shows exercises that use any of the ones you check. "
-                            + "Check none to see everything."
-                    )
+            Toggle(isOn: $viewModel.onlyAvailable) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Only my equipment")
+                    Text(available.hidesText)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                .navigationTitle("Equipment")
-                .navigationBarTitleDisplayMode(.inline)
-            } label: {
-                LabeledContent("Equipment", value: viewModel.equipmentText)
             }
-            Toggle("Only what I can do", isOn: $viewModel.onlyAvailable)
+            .accessibilityLabel("Only my equipment")
+            .accessibilityHint(available.hidesText)
+            Button("Edit My Equipment") { isEditingEquipment = true }
+                .sheet(isPresented: $isEditingEquipment) { EquipmentSettingsView() }
         }
     }
 }

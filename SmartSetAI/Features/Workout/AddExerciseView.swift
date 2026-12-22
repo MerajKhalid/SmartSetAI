@@ -53,7 +53,6 @@ struct AddExerciseView: View {
                 }
                 HiddenResultsSection(
                     exercises: viewModel.filters.hiddenResults(available: available),
-                    available: available,
                     alternatives: { viewModel.alternatives(to: $0, available: available) }
                 ) { alternative in
                     Button { add(alternative.name) } label: {
