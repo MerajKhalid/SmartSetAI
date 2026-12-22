@@ -217,6 +217,13 @@ final class WorkoutViewModelTests: XCTestCase {
         XCTAssertEqual(texts(viewModel), expected)
     }
 
+    func testUsingASuggestionAfterTheWeightWentUpDuringTheLastWorkout() throws {
+        let viewModel = try makeViewModel(after: [(55, 9), (57.5, 9), (60, 9)])
+        XCTAssertEqual(texts(viewModel), ["55 × 9", "57.5 × 9", "60 × 9"])
+        viewModel.useRecommendation(forEntry: viewModel.entries[0].id)
+        XCTAssertEqual(texts(viewModel), ["62.5 × 9", "62.5 × 9", "62.5 × 9"])
+    }
+
     func testMarkingASetDoneOrNotUpdatesTheSuggestion() throws {
         let viewModel = try makeViewModel(after: [(60, 7), (60, 7)])
         XCTAssertEqual(title(viewModel), "Stay at 60 kg")

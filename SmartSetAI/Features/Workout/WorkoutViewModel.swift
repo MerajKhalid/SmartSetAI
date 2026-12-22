@@ -183,7 +183,7 @@ final class WorkoutViewModel {
         }
     }
 
-    /// Leaves out finished sets, and sets lighter than last time's heaviest, which are warm-ups.
+    /// Leaves out finished sets, and warm-ups, which are much lighter.
     private func setsToFill(in entry: WorkoutEntry) -> [SetDraft] {
         guard let recommendation = entry.recommendation, let weightKg = recommendation.weightKg
         else { return [] }
