@@ -4,7 +4,11 @@ import SwiftData
 
 @Observable
 final class TodayViewModel {
-    private(set) var groups: [ExerciseGroup] = []
+    private(set) var active: WorkoutSummary?
+    /// Workouts finished today, newest first.
+    private(set) var finished: [WorkoutSummary] = []
+    /// Names of past workouts, most recent first, for starting one again.
+    private(set) var savedNames: [String] = []
     var errorMessage: String?
 
     @ObservationIgnored private let repository: any WorkoutRepository
@@ -17,18 +21,27 @@ final class TodayViewModel {
 
     func load() {
         do {
-            groups = ExerciseGroup.make(from: try repository.session(on: now())?.sets ?? [])
+            let workouts = try repository.workouts()
+            active = workouts.first(where: \.isActive).map { WorkoutSummary($0) }
+            finished = workouts
+                .filter { !$0.isActive && Calendar.current.isDate($0.date, inSameDayAs: now()) }
+                .map { WorkoutSummary($0) }
+            var seen = Set<String>()
+            savedNames = workouts.map(\.name).filter { seen.insert($0.lowercased()).inserted }
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    func deleteSet(id: PersistentIdentifier) {
+    /// Returns the new workout to open, or nil if it couldn't be started.
+    func startWorkout(named name: String) -> WorkoutLink? {
         do {
-            try repository.deleteSet(id: id)
+            let id = try repository.startWorkout(named: name, at: now())
             load()
+            return WorkoutLink(id: id)
         } catch {
             errorMessage = error.localizedDescription
+            return nil
         }
     }
 }

@@ -27,6 +27,13 @@ final class WeightUnitTests: XCTestCase {
         XCTAssertEqual(WeightUnit.kg.format(kg: 2700.48, maxDecimals: 0, locale: us), "2,700 kg")
     }
 
+    func testEditableTextIsJustTheNumber() {
+        XCTAssertEqual(WeightUnit.kg.editableText(kg: 1234.5, locale: us), "1234.5")
+        XCTAssertEqual(
+            WeightUnit.kg.editableText(kg: 62.5, locale: Locale(identifier: "de_DE")), "62,5"
+        )
+    }
+
     func testDefaultUnitFollowsRegion() {
         XCTAssertEqual(WeightUnit.regionDefault(for: us), .lb)
         XCTAssertEqual(WeightUnit.regionDefault(for: Locale(identifier: "de_DE")), .kg)

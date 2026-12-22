@@ -1,17 +1,10 @@
 import Foundation
 import Observation
 
-struct SessionSummary: Identifiable, Equatable {
-    let date: Date
-    let setCount: Int
-    let exerciseNames: [String]
-
-    var id: Date { date }
-}
-
 @Observable
 final class HistoryViewModel {
-    private(set) var sessions: [SessionSummary] = []
+    /// Finished workouts, newest first.
+    private(set) var workouts: [WorkoutSummary] = []
     var errorMessage: String?
 
     @ObservationIgnored private let repository: any WorkoutRepository
@@ -22,13 +15,7 @@ final class HistoryViewModel {
 
     func load() {
         do {
-            sessions = try repository.sessions().map { session in
-                SessionSummary(
-                    date: session.date,
-                    setCount: session.sets.count,
-                    exerciseNames: ExerciseGroup.make(from: session.sets).map(\.name)
-                )
-            }
+            workouts = try repository.workouts().filter { !$0.isActive }.map { WorkoutSummary($0) }
         } catch {
             errorMessage = error.localizedDescription
         }

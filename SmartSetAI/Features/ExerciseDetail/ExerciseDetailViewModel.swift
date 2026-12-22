@@ -40,9 +40,13 @@ final class ExerciseDetailViewModel {
 
     func load() {
         do {
-            let rows = try repository.sets(forExercise: exercise.id).map(SetRow.init)
-            let byDay = Dictionary(grouping: rows) { calendar.startOfDay(for: $0.date) }
-                .sorted { $0.key < $1.key }
+            // Uses the workout's date, so a set added to an old workout counts on that day.
+            let sets = try repository.completedSets(forExercise: exercise.id)
+            let byDay = Dictionary(grouping: sets) {
+                calendar.startOfDay(for: $0.session?.date ?? $0.date)
+            }
+            .mapValues { $0.map { SetRow($0) } }
+            .sorted { $0.key < $1.key }
             stats = byDay.map { day, rows in
                 DayStat(
                     day: day,

@@ -2,7 +2,8 @@ import SwiftUI
 
 struct TodayView: View {
     @State private var viewModel: TodayViewModel
-    @State private var isAddingSet = false
+    @State private var path = NavigationPath()
+    @State private var isStarting = false
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
     @Environment(\.scenePhase) private var scenePhase
     private let repository: any WorkoutRepository
@@ -13,41 +14,50 @@ struct TodayView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
-                ForEach(viewModel.groups) { group in
-                    ExerciseGroupSection(group: group, unit: unit) { id in
-                        viewModel.deleteSet(id: id)
+                if let active = viewModel.active {
+                    Section("In progress") {
+                        NavigationLink(value: WorkoutLink(id: active.id)) {
+                            HStack {
+                                Text(active.name).font(.headline)
+                                Spacer()
+                                WorkoutTimer(startedAt: active.startedAt)
+                            }
+                        }
+                        .accessibilityIdentifier("activeWorkout")
+                    }
+                } else {
+                    Section {
+                        Button("New Workout", systemImage: "plus") { isStarting = true }
+                            .font(.headline)
+                    }
+                }
+                if !viewModel.finished.isEmpty {
+                    Section("Finished today") {
+                        ForEach(viewModel.finished) { workout in
+                            NavigationLink(value: WorkoutLink(id: workout.id)) {
+                                WorkoutSummaryRow(summary: workout, showsDate: false)
+                            }
+                        }
                     }
                 }
             }
-            .overlay {
-                if viewModel.groups.isEmpty {
-                    ContentUnavailableView(
-                        "No sets yet",
-                        systemImage: "dumbbell",
-                        description: Text("Tap Add Set to start today's workout.")
-                    )
-                }
-            }
             .navigationTitle("Today")
-            .navigationDestination(for: ExerciseLink.self) { link in
-                ExerciseDetailView(repository: repository, exercise: link)
-            }
+            .workoutDestinations(repository: repository)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Picker("Weight unit", selection: $unit) {
                         ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Add Set", systemImage: "plus") { isAddingSet = true }
-                }
             }
-            .sheet(isPresented: $isAddingSet) {
-                AddSetView(repository: repository, unit: unit) { viewModel.load() }
+            .sheet(isPresented: $isStarting) {
+                NewWorkoutView(savedNames: viewModel.savedNames) { name in
+                    if let link = viewModel.startWorkout(named: name) { path.append(link) }
+                }
             }
             .errorAlert($viewModel.errorMessage)
             .onAppear { viewModel.load() }

@@ -3,52 +3,49 @@ import XCTest
 
 @MainActor
 final class TodayViewModelTests: XCTestCase {
-    private let repository = FakeWorkoutRepository()
+    private var repository: FakeWorkoutRepository!
+    private var viewModel: TodayViewModel!
     private let noon = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
-    private lazy var viewModel = TodayViewModel(repository: repository, now: { [noon] in noon })
 
-    private func add(_ name: String, kg: Double, minutes: Double = 0) throws {
-        try repository.addSet(
-            exerciseName: name, weightKg: kg, reps: 5, lastRepDifficulty: nil,
-            date: noon.addingTimeInterval(minutes * 60)
-        )
+    override func setUp() async throws {
+        repository = try FakeWorkoutRepository()
+        viewModel = TodayViewModel(repository: repository, now: { [noon] in noon })
     }
 
     func testStartsEmpty() {
         viewModel.load()
-        XCTAssertTrue(viewModel.groups.isEmpty)
+        XCTAssertNil(viewModel.active)
+        XCTAssertTrue(viewModel.finished.isEmpty)
+        XCTAssertTrue(viewModel.savedNames.isEmpty)
         XCTAssertNil(viewModel.errorMessage)
     }
 
-    func testGroupsByExerciseInOrderFirstDone() throws {
-        try add("Squat", kg: 100)
-        try add("Row", kg: 50, minutes: 1)
-        try add("Squat", kg: 110, minutes: 2)
-        viewModel.load()
-        XCTAssertEqual(viewModel.groups.map(\.name), ["Squat", "Row"])
-        XCTAssertEqual(viewModel.groups[0].rows.map(\.weightKg), [100, 110])
+    func testStartingAWorkoutShowsItInProgress() throws {
+        let link = try XCTUnwrap(viewModel.startWorkout(named: "Push Day"))
+        XCTAssertEqual(viewModel.active?.id, link.id)
+        XCTAssertEqual(viewModel.active?.name, "Push Day")
+        XCTAssertEqual(viewModel.active?.startedAt, noon)
     }
 
-    func testIgnoresOtherDays() throws {
-        try add("Squat", kg: 100, minutes: -2 * 24 * 60)
+    func testFinishedShowsOnlyToday() throws {
+        try repository.logWorkout("Old", at: noon.addingTimeInterval(-3 * 86_400), [])
+        try repository.logWorkout("New", at: noon.addingTimeInterval(-3600), [])
         viewModel.load()
-        XCTAssertTrue(viewModel.groups.isEmpty)
+        XCTAssertEqual(viewModel.finished.map(\.name), ["New"])
+        XCTAssertEqual(viewModel.finished.first?.duration, 3600)
     }
 
-    func testDeleteRemovesTheSet() throws {
-        try add("Squat", kg: 100)
-        try add("Squat", kg: 110, minutes: 1)
+    func testSavedNamesAreUniqueAndMostRecentFirst() throws {
+        for (index, name) in ["Legs", "Push Day", "legs"].enumerated() {
+            try repository.logWorkout(name, at: noon.addingTimeInterval(Double(index - 5) * 86_400), [])
+        }
         viewModel.load()
-        viewModel.deleteSet(id: viewModel.groups[0].rows[0].id)
-        XCTAssertEqual(viewModel.groups[0].rows.map(\.weightKg), [110])
+        XCTAssertEqual(viewModel.savedNames, ["legs", "Push Day"])
     }
 
-    func testFailuresShowAMessageAndKeepTheList() throws {
-        try add("Squat", kg: 100)
-        viewModel.load()
+    func testFailuresShowAMessage() {
         repository.shouldFail = true
-        viewModel.deleteSet(id: viewModel.groups[0].rows[0].id)
+        XCTAssertNil(viewModel.startWorkout(named: "Push Day"))
         XCTAssertEqual(viewModel.errorMessage, "Fake failure")
-        XCTAssertEqual(viewModel.groups.count, 1)
     }
 }

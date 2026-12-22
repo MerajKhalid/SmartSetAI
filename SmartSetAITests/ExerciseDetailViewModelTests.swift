@@ -4,18 +4,20 @@ import XCTest
 
 @MainActor
 final class ExerciseDetailViewModelTests: XCTestCase {
-    private let repository = FakeWorkoutRepository()
-    private let today = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
-    private lazy var lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: today)!
+    private var repository: FakeWorkoutRepository!
+    private let noon = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
+    private var lastWeek: Date { Calendar.current.date(byAdding: .day, value: -7, to: noon)! }
 
-    private func add(_ name: String = "Squat", kg: Double, reps: Int, at date: Date) throws {
-        try repository.addSet(
-            exerciseName: name, weightKg: kg, reps: reps, lastRepDifficulty: nil, date: date
+    override func setUp() async throws {
+        repository = try FakeWorkoutRepository()
+        try repository.logWorkout("A", at: lastWeek, [("Squat", [(90, 10)])])
+        try repository.logWorkout(
+            "B", at: noon, [("Squat", [(100, 5), (110, 3)]), ("Row", [(500, 5)])]
         )
     }
 
     private func makeViewModel() throws -> ExerciseDetailViewModel {
-        let squat = try repository.findOrCreateExercise(named: "Squat")
+        let squat = try XCTUnwrap(repository.exercises().first { $0.name == "Squat" })
         return ExerciseDetailViewModel(
             repository: repository,
             exercise: ExerciseLink(id: squat.persistentModelID, name: squat.name)
@@ -23,22 +25,23 @@ final class ExerciseDetailViewModelTests: XCTestCase {
     }
 
     func testChartTotalsPerDay() throws {
-        try add(kg: 100, reps: 5, at: today)
-        try add(kg: 110, reps: 3, at: today.addingTimeInterval(60))
-        try add(kg: 90, reps: 10, at: lastWeek)
-        try add("Row", kg: 500, reps: 5, at: today)
         let viewModel = try makeViewModel()
         viewModel.load()
         XCTAssertEqual(viewModel.stats.map(\.heaviestKg), [90, 110])
         XCTAssertEqual(viewModel.stats.map(\.volumeKg), [900, 830])
     }
 
-    func testListIsNewestDayFirst() throws {
-        try add(kg: 90, reps: 10, at: lastWeek)
-        try add(kg: 100, reps: 5, at: today)
+    func testSetsNotDoneYetAreLeftOut() throws {
+        _ = try repository.startWorkout(named: "B", at: noon.addingTimeInterval(7200))
         let viewModel = try makeViewModel()
         viewModel.load()
-        XCTAssertEqual(viewModel.days.map { $0.rows.map(\.weightKg) }, [[100], [90]])
+        XCTAssertEqual(viewModel.stats.map(\.volumeKg), [900, 830])
+    }
+
+    func testListIsNewestDayFirst() throws {
+        let viewModel = try makeViewModel()
+        viewModel.load()
+        XCTAssertEqual(viewModel.days.map { $0.rows.map(\.weightKg) }, [[100, 110], [90]])
     }
 
     func testFailureShowsAMessage() throws {

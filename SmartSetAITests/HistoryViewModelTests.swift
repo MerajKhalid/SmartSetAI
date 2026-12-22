@@ -3,45 +3,31 @@ import XCTest
 
 @MainActor
 final class HistoryViewModelTests: XCTestCase {
-    private let repository = FakeWorkoutRepository()
-    private let today = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
-    private lazy var lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: today)!
+    private var repository: FakeWorkoutRepository!
+    private let day1 = Date(timeIntervalSince1970: 1_750_000_000)
 
-    private func add(_ name: String, at date: Date) throws {
-        try repository.addSet(
-            exerciseName: name, weightKg: 100, reps: 5, lastRepDifficulty: nil, date: date
+    override func setUp() async throws {
+        repository = try FakeWorkoutRepository()
+    }
+
+    func testFinishedWorkoutsAreSummarizedNewestFirst() throws {
+        try repository.logWorkout("Legs", at: day1, [("Squat", [(100, 5)])])
+        try repository.logWorkout(
+            "Pull Day", at: day1.addingTimeInterval(86_400),
+            [("Row", [(50, 8), (50, 8)]), ("Curl", [(12, 10)])]
         )
-    }
-
-    func testSessionsAreSummarizedNewestFirst() throws {
-        try add("Squat", at: lastWeek)
-        try add("Row", at: today)
-        try add("Squat", at: today.addingTimeInterval(60))
-        try add("Row", at: today.addingTimeInterval(120))
+        _ = try repository.startWorkout(named: "Push Day", at: day1.addingTimeInterval(2 * 86_400))
         let viewModel = HistoryViewModel(repository: repository)
         viewModel.load()
-        XCTAssertEqual(viewModel.sessions.map(\.setCount), [3, 1])
-        XCTAssertEqual(viewModel.sessions.map(\.exerciseNames), [["Row", "Squat"], ["Squat"]])
+        XCTAssertEqual(viewModel.workouts.map(\.name), ["Pull Day", "Legs"])
+        XCTAssertEqual(viewModel.workouts.map(\.setCount), [3, 1])
+        XCTAssertEqual(viewModel.workouts.map(\.exerciseNames), [["Row", "Curl"], ["Squat"]])
+        XCTAssertEqual(viewModel.workouts.map(\.duration), [3600, 3600])
     }
 
-    func testHistoryFailureShowsAMessage() {
+    func testFailureShowsAMessage() {
         repository.shouldFail = true
         let viewModel = HistoryViewModel(repository: repository)
-        viewModel.load()
-        XCTAssertEqual(viewModel.errorMessage, "Fake failure")
-    }
-
-    func testSessionDetailShowsOnlyThatDay() throws {
-        try add("Squat", at: lastWeek)
-        try add("Row", at: today)
-        let viewModel = SessionDetailViewModel(repository: repository, date: lastWeek)
-        viewModel.load()
-        XCTAssertEqual(viewModel.groups.map(\.name), ["Squat"])
-    }
-
-    func testSessionDetailFailureShowsAMessage() {
-        repository.shouldFail = true
-        let viewModel = SessionDetailViewModel(repository: repository, date: today)
         viewModel.load()
         XCTAssertEqual(viewModel.errorMessage, "Fake failure")
     }

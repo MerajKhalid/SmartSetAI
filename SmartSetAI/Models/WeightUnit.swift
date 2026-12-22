@@ -28,4 +28,11 @@ enum WeightUnit: String, CaseIterable, Identifiable {
         )
         return "\(number) \(rawValue)"
     }
+
+    /// Just the number, without "1,000" separators, for showing in a text field.
+    func editableText(kg: Double, locale: Locale = .current) -> String {
+        fromKg(kg).formatted(
+            .number.precision(.fractionLength(0...2)).grouping(.never).locale(locale)
+        )
+    }
 }
