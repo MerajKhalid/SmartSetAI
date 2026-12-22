@@ -23,7 +23,10 @@ struct WorkoutView: View {
             }
             ForEach(viewModel.entries) { entrySection($0) }
             Section {
-                Button("Add Exercise", systemImage: "plus") { isAddingExercise = true }
+                Button("Add Exercise", systemImage: "plus") {
+                    viewModel.exerciseFilters.startNextSearch()
+                    isAddingExercise = true
+                }
             }
         }
         .navigationTitle(viewModel.summary?.name ?? "")
@@ -31,7 +34,8 @@ struct WorkoutView: View {
         .sheet(isPresented: $isAddingExercise) {
             AddExerciseView(
                 savedNames: viewModel.exerciseNames,
-                alreadyAdded: viewModel.entries.map(\.exercise.name)
+                alreadyAdded: viewModel.entries.map(\.exercise.name),
+                filters: viewModel.exerciseFilters
             ) {
                 viewModel.addExercise(named: $0)
             }

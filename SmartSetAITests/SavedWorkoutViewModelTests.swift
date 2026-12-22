@@ -47,6 +47,13 @@ final class SavedWorkoutViewModelTests: XCTestCase {
         XCTAssertEqual(try repository.savedWorkouts()[0].items.map(\.setCount), [5])
     }
 
+    func testFiltersStartFreshForEachWorkout() {
+        let first = SavedWorkoutEditorViewModel(repository: repository)
+        first.exerciseFilters.equipment = [.dumbbell]
+        let second = SavedWorkoutEditorViewModel(repository: repository)
+        XCTAssertFalse(second.exerciseFilters.isFiltering)
+    }
+
     func testDuplicateNameShowsAMessage() throws {
         try repository.createSaved("Push Day", [("Bench", 3)])
         let editor = SavedWorkoutEditorViewModel(repository: repository)

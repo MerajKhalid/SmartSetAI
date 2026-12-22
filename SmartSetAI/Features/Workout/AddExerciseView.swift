@@ -9,9 +9,13 @@ struct AddExerciseView: View {
     /// - Parameters:
     ///   - savedNames: Every exercise the user has used before.
     ///   - alreadyAdded: Exercises in this workout, which aren't suggested as substitutes.
-    init(savedNames: [String], alreadyAdded: [String], onAdd: @escaping (String) -> Void) {
+    ///   - filters: Owned by the workout's screen, so they last until that screen closes.
+    init(
+        savedNames: [String], alreadyAdded: [String], filters: LibraryViewModel,
+        onAdd: @escaping (String) -> Void
+    ) {
         _viewModel = State(initialValue: AddExerciseViewModel(
-            savedNames: savedNames, alreadyAdded: alreadyAdded
+            savedNames: savedNames, alreadyAdded: alreadyAdded, filters: filters
         ))
         self.onAdd = onAdd
     }

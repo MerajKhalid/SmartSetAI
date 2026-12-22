@@ -15,6 +15,8 @@ final class SavedWorkoutEditorViewModel {
     let isNew: Bool
     @ObservationIgnored private let id: PersistentIdentifier?
     @ObservationIgnored private let repository: any WorkoutRepository
+    /// Kept here rather than in Add Exercise, so they last from one exercise to the next.
+    @ObservationIgnored let exerciseFilters: LibraryViewModel
     @ObservationIgnored private let library: ExerciseLibrary
 
     init(
@@ -23,6 +25,7 @@ final class SavedWorkoutEditorViewModel {
     ) {
         self.repository = repository
         self.library = library
+        exerciseFilters = LibraryViewModel(library: library)
         id = workout?.id
         isNew = workout == nil
         name = workout?.name ?? ""

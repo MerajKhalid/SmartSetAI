@@ -69,6 +69,19 @@ final class LibraryViewModelTests: XCTestCase {
         XCTAssertTrue(options.allSatisfy { $0.equipment == .dumbbell })
     }
 
+    func testNextSearchKeepsOnlyTheEquipmentFilters() {
+        let viewModel = LibraryViewModel()
+        viewModel.searchText = "press"
+        viewModel.muscle = .chest
+        viewModel.equipment = [.dumbbell]
+        viewModel.onlyAvailable = true
+        viewModel.startNextSearch()
+        XCTAssertEqual(viewModel.searchText, "")
+        XCTAssertNil(viewModel.muscle)
+        XCTAssertEqual(viewModel.equipment, [.dumbbell])
+        XCTAssertTrue(viewModel.onlyAvailable)
+    }
+
     func testCountsActiveFilters() {
         let viewModel = LibraryViewModel()
         XCTAssertEqual(viewModel.activeFilterCount, 0)

@@ -16,6 +16,13 @@ final class LibraryViewModel {
         self.library = library
     }
 
+    /// Clears the text and muscle for finding the next exercise. Keeps the equipment filters,
+    /// because what's available doesn't change partway through a workout.
+    func startNextSearch() {
+        searchText = ""
+        muscle = nil
+    }
+
     var isFiltering: Bool { activeFilterCount > 0 }
 
     var activeFilterCount: Int {

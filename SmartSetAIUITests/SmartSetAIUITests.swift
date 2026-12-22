@@ -190,6 +190,40 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testFiltersLastUntilTheWorkoutIsClosed() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-weightUnit", "lb"]
+        app.launch()
+        let addScreen = app.navigationBars["Add Exercise"]
+
+        app.buttons["Create Workout"].tap()
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
+        app.buttons["Add Exercise"].tap()
+        XCTAssertTrue(app.staticTexts["Filters"].waitForExistence(timeout: 10))
+        app.staticTexts["Filters"].tap()
+        turnOnOnlyWhatICanDo(in: app)
+        addScreen.buttons["Cancel"].tap()
+
+        // Still on for the next exercise in the same workout.
+        XCTAssertTrue(addScreen.waitForNonExistence(timeout: 10))
+        app.buttons["Add Exercise"].tap()
+        XCTAssertTrue(app.staticTexts["Filters (1 on)"].waitForExistence(timeout: 10))
+        attachScreenshot("filters-kept")
+        addScreen.buttons["Cancel"].tap()
+        XCTAssertTrue(addScreen.waitForNonExistence(timeout: 10))
+        let editor = app.navigationBars["Create Workout"]
+        editor.buttons["Cancel"].tap()
+
+        // Off again for a new workout.
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 10))
+        app.buttons["Create Workout"].tap()
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
+        app.buttons["Add Exercise"].tap()
+        XCTAssertTrue(app.staticTexts["Filters"].waitForExistence(timeout: 10))
+        attachScreenshot("filters-reset")
+    }
+
+    @MainActor
     private func turnOnOnlyWhatICanDo(in app: XCUIApplication) {
         let toggle = app.switches["Only what I can do"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))

@@ -36,6 +36,8 @@ final class WorkoutViewModel {
     var errorMessage: String?
 
     @ObservationIgnored private let repository: any WorkoutRepository
+    /// Kept here rather than in Add Exercise, so they last from one exercise to the next.
+    @ObservationIgnored let exerciseFilters: LibraryViewModel
     @ObservationIgnored private let library: ExerciseLibrary
     @ObservationIgnored private let workoutID: PersistentIdentifier
     @ObservationIgnored private let now: () -> Date
@@ -48,6 +50,7 @@ final class WorkoutViewModel {
     ) {
         self.repository = repository
         self.library = library
+        exerciseFilters = LibraryViewModel(library: library)
         workoutID = workout.id
         self.now = now
         self.locale = locale

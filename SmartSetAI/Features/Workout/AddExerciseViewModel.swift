@@ -11,10 +11,12 @@ final class AddExerciseViewModel {
     @ObservationIgnored private let savedNames: [String]
     @ObservationIgnored private let alreadyAdded: [String]
 
-    init(savedNames: [String], alreadyAdded: [String], library: ExerciseLibrary = .bundled) {
+    init(
+        savedNames: [String], alreadyAdded: [String], filters: LibraryViewModel = LibraryViewModel()
+    ) {
         self.savedNames = savedNames
         self.alreadyAdded = alreadyAdded
-        filters = LibraryViewModel(library: library)
+        self.filters = filters
     }
 
     var typedName: String {

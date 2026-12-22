@@ -47,7 +47,10 @@ struct SavedWorkoutEditorView: View {
                     }
                     .onDelete { viewModel.exercises.remove(atOffsets: $0) }
                     .onMove { viewModel.exercises.move(fromOffsets: $0, toOffset: $1) }
-                    Button("Add Exercise", systemImage: "plus") { isAddingExercise = true }
+                    Button("Add Exercise", systemImage: "plus") {
+                        viewModel.exerciseFilters.startNextSearch()
+                        isAddingExercise = true
+                    }
                 } header: {
                     Text("Exercises")
                 } footer: {
@@ -73,7 +76,8 @@ struct SavedWorkoutEditorView: View {
             .sheet(isPresented: $isAddingExercise) {
                 AddExerciseView(
                     savedNames: viewModel.exerciseNames,
-                    alreadyAdded: viewModel.exercises.map(\.name)
+                    alreadyAdded: viewModel.exercises.map(\.name),
+                    filters: viewModel.exerciseFilters
                 ) {
                     viewModel.addExercise(named: $0)
                 }
