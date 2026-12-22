@@ -44,6 +44,7 @@ final class AddExerciseViewModel {
     func customName(available: AvailableEquipment) -> String? {
         let results = savedResults(available: available)
             + libraryResults(available: available).map(\.name)
+            + filters.hiddenResults(available: available).map(\.name)
         let isListed = results.contains {
             $0.compare(typedName, options: .caseInsensitive) == .orderedSame
         }
@@ -57,6 +58,13 @@ final class AddExerciseViewModel {
         else { return true }
         unavailablePick = exercise
         return false
+    }
+
+    /// What to do instead of an exercise hidden by the filters.
+    func alternatives(
+        to exercise: LibraryExercise, available: AvailableEquipment
+    ) -> [LibraryExercise] {
+        filters.alternatives(to: exercise, available: available, excluding: alreadyAdded)
     }
 
     func substitutes(

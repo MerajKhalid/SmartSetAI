@@ -64,9 +64,12 @@ final class ExerciseLibrary {
     }
 
     /// The best alternatives that work the same main muscle with the equipment available.
-    /// - Parameter excluding: Names not to suggest, such as those already in the workout.
+    /// - Parameters:
+    ///   - equipment: If not empty, suggests only exercises using one of these.
+    ///   - excluding: Names not to suggest, such as those already in the workout.
     func substitutes(
-        for exercise: LibraryExercise, available: AvailableEquipment, excluding: [String] = []
+        for exercise: LibraryExercise, available: AvailableEquipment,
+        equipment: Set<Equipment> = [], excluding: [String] = []
     ) -> [LibraryExercise] {
         let excluded = Set(excluding.map { $0.lowercased() })
         let nameWords = Self.movementWords(exercise.name)
@@ -74,6 +77,7 @@ final class ExerciseLibrary {
             .filter {
                 $0.id != exercise.id
                     && available[$0.equipment]
+                    && (equipment.isEmpty || equipment.contains($0.equipment))
                     && !excluded.contains($0.name.lowercased())
                     && !Set($0.primaryMuscles).isDisjoint(with: exercise.primaryMuscles)
             }

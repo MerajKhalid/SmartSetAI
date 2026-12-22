@@ -28,6 +28,58 @@ final class LibraryViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.equipmentText, "2 selected")
     }
 
+    // MARK: Hidden results
+
+    func testHiddenResultsNeedASearchAndAnEquipmentFilter() {
+        let viewModel = LibraryViewModel()
+        func hidden() -> [String] { viewModel.hiddenResults(available: noBarbell).map(\.name) }
+        viewModel.onlyAvailable = true
+        XCTAssertEqual(hidden(), [])
+        viewModel.searchText = "barbell squat"
+        XCTAssertTrue(hidden().contains("Barbell Squat"))
+        // Shown exercises are never repeated as hidden.
+        let shown = viewModel.results(available: noBarbell).map(\.name)
+        XCTAssertTrue(Set(shown).isDisjoint(with: hidden()))
+        // The muscle filter still applies.
+        viewModel.muscle = .biceps
+        XCTAssertEqual(hidden(), [])
+        viewModel.muscle = nil
+        viewModel.onlyAvailable = false
+        XCTAssertEqual(hidden(), [])
+        viewModel.equipment = [.dumbbell]
+        XCTAssertTrue(hidden().contains("Barbell Squat"))
+    }
+
+    func testAlternativesRespectTheEquipmentFilterAndWhatIsOwned() throws {
+        let viewModel = LibraryViewModel()
+        let squat = try XCTUnwrap(viewModel.library.exercise(named: "Barbell Squat"))
+        viewModel.equipment = [.dumbbell, .barbell]
+        let options = viewModel.alternatives(to: squat, available: noBarbell)
+        XCTAssertEqual(options.first?.name, "Dumbbell Squat")
+        XCTAssertTrue(options.allSatisfy { $0.equipment == .dumbbell })
+    }
+
+    func testCountsActiveFilters() {
+        let viewModel = LibraryViewModel()
+        XCTAssertEqual(viewModel.activeFilterCount, 0)
+        viewModel.muscle = .chest
+        viewModel.equipment = [.dumbbell, .bands]
+        viewModel.onlyAvailable = true
+        XCTAssertEqual(viewModel.activeFilterCount, 3)
+    }
+
+    func testAddingUsesHiddenResults() throws {
+        let viewModel = AddExerciseViewModel(savedNames: [], alreadyAdded: ["Dumbbell Squat"])
+        viewModel.filters.onlyAvailable = true
+        viewModel.filters.searchText = "barbell squat"
+        // It's listed as hidden, so it isn't offered as the user's own exercise.
+        XCTAssertNil(viewModel.customName(available: noBarbell))
+        let squat = try XCTUnwrap(viewModel.filters.library.exercise(named: "Barbell Squat"))
+        let options = viewModel.alternatives(to: squat, available: noBarbell)
+        XCTAssertFalse(options.isEmpty)
+        XCTAssertFalse(options.contains { $0.name == "Dumbbell Squat" })
+    }
+
     // MARK: Adding an exercise
 
     func testSavedExercisesAreNotRepeatedInTheLibrary() {

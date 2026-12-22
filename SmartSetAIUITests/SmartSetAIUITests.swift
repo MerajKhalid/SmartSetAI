@@ -153,6 +153,63 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testHiddenResultsOfferAlternatives() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-weightUnit", "lb"]
+        app.launch()
+
+        app.tabBars.buttons["Library"].tap()
+        XCTAssertTrue(app.buttons["My Equipment"].waitForExistence(timeout: 10))
+        app.buttons["My Equipment"].tap()
+        XCTAssertTrue(app.buttons["Barbell"].waitForExistence(timeout: 10))
+        app.buttons["Barbell"].tap()
+        app.buttons["Done"].tap()
+
+        // In the library, an alternative opens its own page.
+        turnOnOnlyWhatICanDo(in: app)
+        searchForHiddenSquat(in: app)
+        attachScreenshot("hidden-library")
+        app.staticTexts["Dumbbell Squat"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Dumbbell Squat"].waitForExistence(timeout: 10))
+
+        // When adding an exercise, an alternative is added to the workout.
+        app.tabBars.buttons["Today"].tap()
+        app.buttons["Quick Workout"].tap()
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
+        app.buttons["Add Exercise"].tap()
+        XCTAssertTrue(app.staticTexts["Filters"].waitForExistence(timeout: 10))
+        app.staticTexts["Filters"].tap()
+        turnOnOnlyWhatICanDo(in: app)
+        XCTAssertTrue(app.staticTexts["Filters (1 on)"].waitForExistence(timeout: 10))
+        app.staticTexts["Filters (1 on)"].tap()
+        searchForHiddenSquat(in: app)
+        attachScreenshot("hidden-add")
+        app.staticTexts["Dumbbell Squat"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["Weight, Dumbbell Squat set 1"]
+            .waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func turnOnOnlyWhatICanDo(in app: XCUIApplication) {
+        let toggle = app.switches["Only what I can do"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        // The row is wide, and only the switch at its end responds to taps.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+    }
+
+    /// Searches, closes the keyboard, and opens the hidden exercise's alternatives.
+    @MainActor
+    private func searchForHiddenSquat(in app: XCUIApplication) {
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("barbell squat\n")
+        XCTAssertTrue(app.staticTexts["Hidden results"].waitForExistence(timeout: 10))
+        app.staticTexts["Barbell Squat"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Dumbbell Squat"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     private func startSavedWorkout(in app: XCUIApplication) {
         let saved = app.buttons["savedWorkout"].firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 10))

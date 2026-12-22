@@ -17,6 +17,16 @@ struct LibraryView: View {
                         }
                     }
                 }
+                HiddenResultsSection(
+                    exercises: viewModel.hiddenResults(available: available), available: available,
+                    alternatives: { viewModel.alternatives(to: $0, available: available) }
+                ) { alternative in
+                    NavigationLink(value: alternative) {
+                        LibraryExerciseRow(exercise: alternative, available: available)
+                    }
+                } original: { exercise in
+                    NavigationLink("View \(exercise.name)", value: exercise)
+                }
             }
             .navigationTitle("Library")
             .navigationDestination(for: LibraryExercise.self) {

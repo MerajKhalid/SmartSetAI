@@ -29,7 +29,7 @@ struct AddExerciseView: View {
                     }
                 }
                 // Folded away so that search results stay visible above the keyboard.
-                DisclosureGroup("Filters") { LibraryFilters(viewModel: viewModel.filters) }
+                DisclosureGroup(filtersTitle) { LibraryFilters(viewModel: viewModel.filters) }
                 if !saved.isEmpty {
                     Section("Your exercises") {
                         ForEach(saved, id: \.self) { name in
@@ -46,6 +46,18 @@ struct AddExerciseView: View {
                             .tint(.primary)
                         }
                     }
+                }
+                HiddenResultsSection(
+                    exercises: viewModel.filters.hiddenResults(available: available),
+                    available: available,
+                    alternatives: { viewModel.alternatives(to: $0, available: available) }
+                ) { alternative in
+                    Button { add(alternative.name) } label: {
+                        LibraryExerciseRow(exercise: alternative, available: available)
+                    }
+                    .tint(.primary)
+                } original: { exercise in
+                    Button("Add \(exercise.name) Anyway") { add(exercise.name) }
                 }
             }
             .navigationTitle("Add Exercise")
@@ -82,6 +94,11 @@ struct AddExerciseView: View {
                 )
             }
         }
+    }
+
+    private var filtersTitle: String {
+        let count = viewModel.filters.activeFilterCount
+        return count == 0 ? "Filters" : "Filters (\(count) on)"
     }
 
     private func pick(_ name: String) {
