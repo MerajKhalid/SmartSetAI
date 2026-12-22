@@ -251,7 +251,7 @@ final class WorkoutViewModelTests: XCTestCase {
         XCTAssertEqual(texts(viewModel), ["62.5 × "])
     }
 
-    func testDumbbellsAreRecognized() throws {
+    func testEachExerciseGetsItsKindOfSteps() throws {
         let lastWeek = start.addingTimeInterval(-7 * 86_400)
         let names = [
             "Dumbbell Bench Press", "My dumbbell move", "Shoulder Press",
@@ -263,7 +263,7 @@ final class WorkoutViewModelTests: XCTestCase {
         viewModel.load(unit: .kg, repRange: .standard)
         XCTAssertEqual(
             viewModel.entries.dropFirst().map { $0.recommendation?.weightKg }, 
-            [12.5, 12.5, 12.5, 13.5, 13.5, 13.5]
+            [12.5, 12.5, 12.5, 16, 16, 13.5]
         )
     }
 

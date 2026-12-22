@@ -49,8 +49,7 @@ struct ProgressionEngine {
     let range: RepRange
     /// Weights change by a round number in this unit.
     let unit: WeightUnit
-    /// For dumbbells, which only come in whole steps: 12 lb goes to 15 lb rather than 17 lb.
-    var roundsToStep = false
+    var kind = LoadKind.standard
     var calendar = Calendar.current
 
     /// What to start with today. Nil when the exercise was done without any added weight.
@@ -91,24 +90,35 @@ struct ProgressionEngine {
 
     // MARK: - Helpers
 
-    private var step: Double { unit == .lb ? 5 : 2.5 }
+    private var step: Double { kind.step(in: unit) }
 
-    /// One step heavier or lighter if the reps left the range, or else the same weight.
+    /// Heavier or lighter if the reps left the range, by more the further they were from it.
+    /// Otherwise the same weight.
     private func change(after set: PastSet) -> (weightKg: Double, reason: Recommendation.Reason) {
         let current = shown(set.weightKg)
         // The tiny amounts stop a whole number of steps from being rounded the wrong way.
         if set.reps > range.high {
-            let heavier = roundsToStep
-                ? ((current / step + 1e-6).rounded(.down) + 1) * step : current + step
+            let amount = changeAmount(current, repsOutside: set.reps - range.high)
+            let heavier = kind == .dumbbell
+                ? step * max(
+                    (current / step + 1e-6).rounded(.down) + 1,
+                    ((current + amount) / step).rounded()
+                )
+                : current + max(step, (amount / step).rounded() * step)
             return (unit.toKg(heavier), .aboveRange(reps: set.reps, weightKg: set.weightKg))
         }
         if set.reps < range.low {
-            let lighter = roundsToStep
-                ? ((current / step - 1e-6).rounded(.up) - 1) * step : current - step
+            let amount = changeAmount(current, repsOutside: range.low - set.reps)
+            let lighter = kind == .dumbbell
+                ? step * min(
+                    (current / step - 1e-6).rounded(.up) - 1,
+                    ((current - amount) / step).rounded()
+                )
+                : current - max(step, (amount / step).rounded() * step)
             if lighter > 0 {
                 return (unit.toKg(lighter), .belowRange(reps: set.reps, weightKg: set.weightKg))
             }
-        } else if roundsToStep {
+        } else if kind == .dumbbell {
             // Moves a weight that isn't a real dumbbell to the nearest one that is.
             let nearest = (current / step).rounded() * step
             if nearest > 0, nearest != current {
@@ -116,6 +126,10 @@ struct ProgressionEngine {
             }
         }
         return (set.weightKg, .stay(reps: set.reps, weightKg: set.weightKg))
+    }
+
+    private func changeAmount(_ weight: Double, repsOutside: Int) -> Double {
+        weight * min(Double(repsOutside) * kind.changePerRep, kind.largestChange)
     }
 
     /// The first set at the heaviest weight, before getting tired.

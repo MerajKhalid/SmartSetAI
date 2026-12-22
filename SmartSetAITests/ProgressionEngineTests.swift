@@ -16,7 +16,7 @@ final class ProgressionEngineTests: XCTestCase {
     /// - Parameter workouts: Sets of each workout, newest first, two days apart. Weights are in `unit`.
     private func recommend(
         _ workouts: [[(Double, Int)]], unit: WeightUnit = .lb, range: RepRange? = nil,
-        dumbbells: Bool = false, newestDaysAgo: Int = 2, lastDoneDaysAgo: Int? = nil
+        kind: LoadKind = .standard, newestDaysAgo: Int = 2, lastDoneDaysAgo: Int? = nil
     ) -> Recommendation? {
         let past = workouts.enumerated().map { index, sets in
             PastWorkout(
@@ -25,7 +25,7 @@ final class ProgressionEngineTests: XCTestCase {
             )
         }
         return ProgressionEngine(
-            range: range ?? .standard, unit: unit, roundsToStep: dumbbells, calendar: utc
+            range: range ?? .standard, unit: unit, kind: kind, calendar: utc
         ).recommend(
             from: ExerciseHistory(
                 workouts: past, lastDone: lastDoneDaysAgo.map(daysAgo) ?? past.first?.date
@@ -36,9 +36,9 @@ final class ProgressionEngineTests: XCTestCase {
 
     /// - Parameter last: The heaviest weight last time, or nil if it's the first time.
     private func nextSet(
-        after done: [(Double, Int)], last: (Double, Int)?, dumbbells: Bool = false
+        after done: [(Double, Int)], last: (Double, Int)?, kind: LoadKind = .standard
     ) -> Recommendation? {
-        ProgressionEngine(range: .standard, unit: .lb, roundsToStep: dumbbells).recommend(
+        ProgressionEngine(range: .standard, unit: .lb, kind: kind).recommend(
             after: done.map { PastSet(weightKg: WeightUnit.lb.toKg($0.0), reps: $0.1) },
             startingWith: recommend(last.map { [[$0]] } ?? [])
         )
@@ -60,11 +60,73 @@ final class ProgressionEngineTests: XCTestCase {
     }
 
     func testRepsDecideTheNextWeight() {
-        check(recommend([[(135, 1)]]), "Use 130 lb", "Only 1 rep at 135 lb")
+        check(recommend([[(135, 1)]]), "Use 115 lb", "Only 1 rep at 135 lb")
         check(recommend([[(135, 5)]]), "Use 130 lb", "Only 5 reps at 135 lb")
         check(recommend([[(135, 6)]]), "Stay at 135 lb", "6 reps at 135 lb last time")
         check(recommend([[(135, 8)]]), "Stay at 135 lb", "8 reps at 135 lb last time")
         check(recommend([[(135, 9)]]), "Use 140 lb", "Hit 9 reps at 135 lb")
+    }
+
+    /// Checks the suggestion after one set with each number of reps.
+    private func checkJumps(
+        from weight: Double, _ kind: LoadKind, unit: WeightUnit = .lb,
+        _ expected: KeyValuePairs<Int, String>, line: UInt = #line
+    ) {
+        for (reps, use) in expected {
+            check(
+                recommend([[(weight, reps)]], unit: unit, kind: kind), "Use \(use)", unit: unit,
+                line: line
+            )
+        }
+    }
+
+    func testMoreRepsMeanABiggerJump() {
+        checkJumps(from: 135, .standard, [
+            9: "140 lb", 10: "145 lb", 12: "150 lb", 15: "165 lb", 20: "170 lb", 100: "170 lb",
+            5: "130 lb", 3: "125 lb",
+        ])
+        checkJumps(from: 30, .dumbbell, [
+            9: "35 lb", 10: "35 lb", 12: "35 lb", 15: "35 lb", 20: "40 lb", 5: "25 lb", 1: "25 lb",
+        ])
+        // Odd weights still land on real dumbbells.
+        checkJumps(from: 42, .dumbbell, [9: "45 lb", 15: "50 lb", 1: "35 lb"])
+        checkJumps(from: 60, .standard, unit: .kg, [9: "62.5 kg", 15: "72.5 kg", 3: "55 kg"])
+    }
+
+    func testBigLegLiftsJumpFurther() {
+        checkJumps(from: 225, .heavyLegs, [
+            9: "235 lb", 10: "245 lb", 12: "265 lb", 20: "295 lb", 5: "215 lb", 3: "195 lb",
+        ])
+        checkJumps(from: 360, .heavyLegs, [
+            9: "370 lb", 10: "390 lb", 12: "420 lb", 20: "470 lb",
+        ])
+        checkJumps(from: 100, .heavyLegs, unit: .kg, [9: "105 kg", 12: "115 kg", 20: "130 kg"])
+        check(
+            nextSet(after: [(225, 12)], last: (225, 7), kind: .heavyLegs), "Next set: use 265 lb"
+        )
+        check(recommend([[(10, 3)]], kind: .heavyLegs), "Stay at 10 lb")
+    }
+
+    func testKindsOfExercise() {
+        let expected: [(LoadKind, [String])] = [
+            (.heavyLegs, [
+                "Barbell Squat", "Leg Press", "Romanian Deadlift", "Barbell Hip Thrust",
+                "Smith Machine Squat", "Trap Bar Deadlift", "My squat", "deadlift", "Leg press machine",
+            ]),
+            (.dumbbell, [
+                "Dumbbell Squat", "Dumbbell Shoulder Press", "Shoulder Press", "My dumbbell squat",
+            ]),
+            (.standard, [
+                "Leg Extensions", "Lying Leg Curls", "Calf Press On The Leg Press Machine",
+                "Overhead Squat", "Goblet Squat", "Barbell Shoulder Press", "Chest machine",
+            ]),
+        ]
+        for (kind, names) in expected {
+            for name in names {
+                let equipment = ExerciseLibrary.bundled.exercise(named: name)?.equipment
+                XCTAssertEqual(LoadKind(name: name, equipment: equipment), kind, name)
+            }
+        }
     }
 
     func testKilogramsUseTheirOwnStep() {
@@ -73,22 +135,22 @@ final class ProgressionEngineTests: XCTestCase {
     }
 
     func testDumbbellsLandOnWholeSteps() {
-        check(recommend([[(12, 9)]], dumbbells: true), "Use 15 lb")
-        check(recommend([[(12, 5)]], dumbbells: true), "Use 10 lb")
-        check(recommend([[(42, 9)]], dumbbells: true), "Use 45 lb")
+        check(recommend([[(12, 9)]], kind: .dumbbell), "Use 15 lb")
+        check(recommend([[(12, 5)]], kind: .dumbbell), "Use 10 lb")
+        check(recommend([[(42, 9)]], kind: .dumbbell), "Use 45 lb")
         // Even when staying, an odd weight moves to the nearest real dumbbell.
-        check(recommend([[(47, 8)]], dumbbells: true), "Use 45 lb", "8 reps at 47 lb last time")
-        check(recommend([[(48, 8)]], dumbbells: true), "Use 50 lb")
-        check(nextSet(after: [(47, 8)], last: (42, 9), dumbbells: true), "Next set: use 45 lb")
-        check(recommend([[(4, 5)]], dumbbells: true), "Stay at 4 lb")
-        check(recommend([[(2, 7)]], dumbbells: true), "Stay at 2 lb")
-        check(recommend([[(11, 9)]], unit: .kg, dumbbells: true), "Use 12.5 kg", unit: .kg)
-        check(nextSet(after: [(12, 9)], last: (12, 7), dumbbells: true), "Next set: use 15 lb")
+        check(recommend([[(47, 8)]], kind: .dumbbell), "Use 45 lb", "8 reps at 47 lb last time")
+        check(recommend([[(48, 8)]], kind: .dumbbell), "Use 50 lb")
+        check(nextSet(after: [(47, 8)], last: (42, 9), kind: .dumbbell), "Next set: use 45 lb")
+        check(recommend([[(4, 5)]], kind: .dumbbell), "Stay at 4 lb")
+        check(recommend([[(2, 7)]], kind: .dumbbell), "Stay at 2 lb")
+        check(recommend([[(11, 9)]], unit: .kg, kind: .dumbbell), "Use 12.5 kg", unit: .kg)
+        check(nextSet(after: [(12, 9)], last: (12, 7), kind: .dumbbell), "Next set: use 15 lb")
         // Whole steps stay whole at every size, despite converting to kilograms.
         for weight in stride(from: 10.0, through: 150, by: 5) {
-            check(recommend([[(weight, 9)]], dumbbells: true), "Use \(Int(weight) + 5) lb")
-            check(recommend([[(weight, 5)]], dumbbells: true), "Use \(Int(weight) - 5) lb")
-            check(recommend([[(weight, 7)]], dumbbells: true), "Stay at \(Int(weight)) lb")
+            check(recommend([[(weight, 9)]], kind: .dumbbell), "Use \(Int(weight) + 5) lb")
+            check(recommend([[(weight, 5)]], kind: .dumbbell), "Use \(Int(weight) - 5) lb")
+            check(recommend([[(weight, 7)]], kind: .dumbbell), "Stay at \(Int(weight)) lb")
         }
         // Other equipment just adds a step.
         check(recommend([[(12, 9)]]), "Use 17 lb")
@@ -184,7 +246,7 @@ final class ProgressionEngineTests: XCTestCase {
 
     func testEverySetDoneCountsWhateverItsWeight() {
         check(nextSet(after: [(95, 10)], last: (135, 9)), "Next set: use 100 lb")
-        check(nextSet(after: [(135, 7), (115, 12)], last: (135, 7)), "Next set: use 120 lb")
+        check(nextSet(after: [(135, 7), (115, 12)], last: (135, 7)), "Next set: use 130 lb")
     }
 
     func testNextSetWorksTheFirstTime() {

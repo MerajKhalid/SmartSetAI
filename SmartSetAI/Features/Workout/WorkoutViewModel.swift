@@ -246,7 +246,7 @@ final class WorkoutViewModel {
                 let engine = workout.isActive ? repRange.map {
                     ProgressionEngine(
                         range: $0, unit: unit,
-                        roundsToStep: roundsToStep(exercise.name, equipment: equipment)
+                        kind: LoadKind(name: exercise.name, equipment: equipment)
                     )
                 } : nil
                 return WorkoutEntry(
@@ -268,16 +268,6 @@ final class WorkoutViewModel {
             exerciseNames = try repository.exercises().map(\.name)
         } catch {
             errorMessage = error.localizedDescription
-        }
-    }
-
-    /// True for dumbbells. An exercise the user made up, such as "Shoulder Press", might use
-    /// them, so it counts too unless its name says otherwise.
-    private func roundsToStep(_ name: String, equipment: Equipment?) -> Bool {
-        if let equipment { return equipment == .dumbbell }
-        if name.localizedCaseInsensitiveContains("dumbbell") { return true }
-        return !["squat", "machine", "barbell", "cable"].contains {
-            name.localizedCaseInsensitiveContains($0)
         }
     }
 
