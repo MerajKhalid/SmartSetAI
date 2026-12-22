@@ -1,0 +1,224 @@
+import SwiftData
+import FoundationModels
+import XCTest
+@testable import SmartSetAI
+
+@MainActor
+final class CoachToolboxTests: XCTestCase {
+    private var repository: FakeWorkoutRepository!
+    private var settings = CoachSettings(unit: .lb)
+    private var toolbox: CoachToolbox!
+    private let day1 = Date(timeIntervalSince1970: 1_750_000_000)
+    private var day2: Date { day1.addingTimeInterval(86_400) }
+
+    override func setUp() async throws {
+        repository = try FakeWorkoutRepository()
+        settings = CoachSettings(unit: .lb)
+        toolbox = CoachToolbox(
+            repository: repository, settings: { [unowned self] in settings },
+            locale: Locale(identifier: "en_US"), now: { [day2] in day2 }
+        )
+    }
+
+    private func kg(_ lb: Double) -> Double { WeightUnit.lb.toKg(lb) }
+
+    // MARK: Recommendations
+
+    func testRecommendationGivesTheEnginesReasonAndACard() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(kg(135), 9)])])
+        let text = try toolbox.progressionRecommendation(exercise: "bench")
+        XCTAssertTrue(text.contains("Use 140 lb"), text)
+        XCTAssertTrue(text.contains("Hit 9 reps at 135 lb"), text)
+        // Asking twice shows one card.
+        _ = try toolbox.progressionRecommendation(exercise: "bench")
+        XCTAssertEqual(toolbox.takeCards().map(\.content), [
+            .recommendation(exercise: "Bench", title: "Use 140 lb", reason: "Hit 9 reps at 135 lb"),
+        ])
+        XCTAssertTrue(toolbox.cards.isEmpty)
+    }
+
+    func testMatchesTheWorkoutScreen() throws {
+        let saved = try repository.createSaved("Push", [("Bench", 3)])
+        try repository.logWorkout(from: saved, at: day1, [("Bench", [(kg(135), 9)])])
+        let id = try repository.startWorkout(fromSaved: saved, at: day2)
+        let screen = WorkoutViewModel(repository: repository, workout: WorkoutLink(id: id))
+
+        screen.load(unit: .lb, repRange: .standard)
+        let start = try XCTUnwrap(screen.entries[0].recommendation)
+        XCTAssertEqual(try toolbox.recommendation(for: "Bench"), start)
+
+        // After a set, both move on to the next one.
+        try repository.logSet(exerciseNamed: "Bench", weightKg: kg(140), reps: 12)
+        screen.load(unit: .lb, repRange: .standard)
+        let next = try XCTUnwrap(screen.entries[0].recommendation)
+        XCTAssertTrue(next.isForNextSet)
+        XCTAssertEqual(try toolbox.recommendation(for: "Bench"), next)
+    }
+
+    func testBodyWeightExerciseHasNoCard() throws {
+        XCTAssertTrue(try toolbox.progressionRecommendation(exercise: "Pushups")
+            .contains("without added weight"))
+        XCTAssertTrue(toolbox.cards.isEmpty)
+    }
+
+    func testUnclearNamesAreAskedAbout() throws {
+        XCTAssertTrue(try toolbox.progressionRecommendation(exercise: "squat")
+            .contains("Ask the user which one"))
+        XCTAssertTrue(try toolbox.progressionRecommendation(exercise: "zzz")
+            .contains("No exercise is called zzz"))
+        XCTAssertTrue(toolbox.cards.isEmpty)
+    }
+
+    // MARK: History and recovery
+
+    func testHistory() throws {
+        XCTAssertEqual(try toolbox.workoutHistory(exercise: nil), "No workouts have been logged yet.")
+        try repository.logWorkout(at: day1, [("Bench", [(kg(135), 8), (kg(140), 6)])])
+        _ = try repository.startWorkout(fromSaved: nil, at: day2)
+        try repository.logSet(exerciseNamed: "Bench", weightKg: kg(145), reps: 5)
+
+        let all = try toolbox.workoutHistory(exercise: " ")
+        XCTAssertTrue(all.contains("Bench (2 sets)"), all)
+        XCTAssertTrue(all.contains("(in progress): Bench (1 set)"), all)
+        let bench = try toolbox.workoutHistory(exercise: "bench")
+        XCTAssertTrue(bench.contains("In progress now: 145 lb × 5"), bench)
+        XCTAssertTrue(bench.contains("135 lb × 8, 140 lb × 6"), bench)
+        XCTAssertTrue(try toolbox.workoutHistory(exercise: "Leg Press").contains("never been logged"))
+    }
+
+    func testRecoveryIsAStub() {
+        XCTAssertTrue(toolbox.recoveryStatus().contains("isn't available"))
+    }
+
+    // MARK: Logging a set
+
+    func testSetIsOnlySavedOnceConfirmed() throws {
+        let id = try repository.startWorkout(fromSaved: nil, at: day2)
+        try repository.addExercise(named: "Bench", toWorkout: id)
+        let done = { try self.repository.workout(id: id)!.sets.filter(\.isCompleted) }
+
+        _ = try toolbox.proposeSet(exercise: "bench", weight: 135, unit: .lb, reps: 8)
+        let card = try XCTUnwrap(toolbox.takeCards().first)
+        XCTAssertTrue(try done().isEmpty)
+
+        try toolbox.apply(card)
+        XCTAssertEqual(try done().map(\.reps), [8])
+        XCTAssertEqual(try XCTUnwrap(done().first).weightKg, kg(135), accuracy: 0.001)
+    }
+
+    func testKilogramsAreKeptWhenSaidInKilograms() throws {
+        _ = try repository.startWorkout(fromSaved: nil, at: day2)
+        _ = try toolbox.proposeSet(exercise: "Leg Press", weight: 60, unit: .kg, reps: 8)
+        XCTAssertEqual(
+            toolbox.cards.map(\.content),
+            [.set(SetProposal(exercise: "Leg Press", weightKg: 60, reps: 8))]
+        )
+    }
+
+    func testImpossibleSetsAreRefused() throws {
+        XCTAssertThrowsError(
+            try toolbox.proposeSet(exercise: "Leg Press", weight: 100, unit: .kg, reps: 8),
+            "no workout in progress"
+        )
+        _ = try repository.startWorkout(fromSaved: nil, at: day2)
+        for (weight, reps) in [(-1.0, 8), (5000, 8), (.nan, 8), (100, 0), (100, 101)] {
+            XCTAssertThrowsError(
+                try toolbox.proposeSet(exercise: "Leg Press", weight: weight, unit: .kg, reps: reps)
+            )
+        }
+        XCTAssertTrue(toolbox.cards.isEmpty)
+    }
+
+    // MARK: Workout plans
+
+    private func addLegPress() throws -> CoachCard {
+        _ = try toolbox.propose(WorkoutChange(workoutName: "Legs", edits: [
+            WorkoutEdit(action: .add, exercise: "Leg Press", newExercise: nil, sets: 2),
+        ]))
+        return try XCTUnwrap(toolbox.takeCards().first)
+    }
+
+    func testPlansAreOnlySavedOnceConfirmed() throws {
+        _ = try toolbox.propose(NewWorkout(name: "Legs", exercises: [
+            NewWorkoutExercise(name: "Barbell Squat", sets: 3),
+        ]))
+        XCTAssertTrue(try repository.savedWorkouts().isEmpty)
+        try toolbox.apply(XCTUnwrap(toolbox.takeCards().first))
+        XCTAssertEqual(try toolbox.savedWorkouts(), "Legs: Barbell Squat (3 sets)")
+
+        try toolbox.apply(addLegPress())
+        XCTAssertEqual(
+            try toolbox.savedWorkouts(), "Legs: Barbell Squat (3 sets), Leg Press (2 sets)"
+        )
+    }
+
+    func testAnOutdatedPlanIsRefused() throws {
+        let id = try repository.createSaved("Legs", [("Barbell Squat", 3)])
+        let card = try addLegPress()
+        try repository.saveWorkout(
+            id: id, name: "Legs", exercises: [PlannedExercise(name: "Barbell Squat", setCount: 5)]
+        )
+        XCTAssertThrowsError(try toolbox.apply(card))
+        XCTAssertEqual(try toolbox.savedWorkouts(), "Legs: Barbell Squat (5 sets)")
+
+        try repository.deleteSavedWorkout(id: id)
+        XCTAssertThrowsError(try toolbox.apply(card))
+    }
+
+    func testACorrectedPlanReplacesTheFirstOne() throws {
+        for sets in [3, 4] {
+            _ = try toolbox.propose(NewWorkout(name: "Legs", exercises: [
+                NewWorkoutExercise(name: "Barbell Squat", sets: sets),
+            ]))
+        }
+        XCTAssertEqual(toolbox.cards.count, 1)
+    }
+
+    // MARK: Without the AI
+
+    func testRecentSuggestionsAreNewestFirst() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(kg(135), 9)]), ("Pushups", [(0, 20)])])
+        try repository.logWorkout(
+            at: day1.addingTimeInterval(7200), [("Leg Press", [(kg(200), 7)])]
+        )
+        let suggestions = try toolbox.recentSuggestions()
+        // Push-ups have no weight to suggest.
+        XCTAssertEqual(suggestions.map(\.exercise), ["Leg Press", "Bench"])
+        XCTAssertEqual(suggestions.map(\.title), ["Stay at 200 lb", "Use 140 lb"])
+    }
+
+    // MARK: Tools
+
+    func testToolsReturnMistakesAsTextButPassOnRealErrors() async throws {
+        let tool = LogSetTool(toolbox: toolbox)
+        let arguments = LogSetTool.Arguments(exercise: "Leg Press", weight: 100, unit: "lb", reps: 8)
+        let text = try await tool.call(arguments: arguments)
+        XCTAssertTrue(text.contains("no workout is in progress"), text)
+
+        repository.shouldFail = true
+        do {
+            _ = try await tool.call(arguments: arguments)
+            XCTFail("Should have failed")
+        } catch { XCTAssertTrue(error is FakeError) }
+    }
+
+    func testToolNames() {
+        XCTAssertEqual(toolbox.tools.map(\.name), [
+            "getWorkoutHistory", "getProgressionRecommendation", "getRecoveryStatus", "logSet",
+            "getSavedWorkouts", "createWorkout", "changeWorkout",
+        ])
+    }
+
+    func testSettingsComeFromSavedValues() throws {
+        let name = "CoachToolboxTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("kg", forKey: WeightUnit.storageKey)
+        defaults.set("3-5", forKey: RepRange.storageKey)
+        defaults.set("barbell", forKey: AvailableEquipment.storageKey)
+        let settings = CoachSettings.saved(in: defaults)
+        XCTAssertEqual(settings.unit, .kg)
+        XCTAssertEqual(settings.range, RepRange(low: 3, high: 5))
+        XCTAssertFalse(settings.available[.barbell])
+    }
+}

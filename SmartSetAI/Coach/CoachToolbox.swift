@@ -1,0 +1,286 @@
+import Foundation
+import SwiftData
+
+/// Does the real work behind the coach's tools. Each one returns short text for the AI to read,
+/// and may add a card for the user to see. Nothing is saved until the user confirms a card.
+/// The AI often repeats the text word for word, so it's worded to make sense to the user too.
+final class CoachToolbox {
+    private static let maxWorkouts = 5
+    private static let maxWeightKg = 1000.0
+    private static let repLimits = 1...100
+
+    private(set) var cards: [CoachCard] = []
+
+    private let repository: any WorkoutRepository
+    private let library: ExerciseLibrary
+    private let settings: () -> CoachSettings
+    private let now: () -> Date
+    private let locale: Locale
+
+    init(
+        repository: any WorkoutRepository, library: ExerciseLibrary = .bundled,
+        settings: @escaping () -> CoachSettings = { .saved() },
+        locale: Locale = .current, now: @escaping () -> Date = { .now }
+    ) {
+        self.repository = repository
+        self.library = library
+        self.settings = settings
+        self.locale = locale
+        self.now = now
+    }
+
+    var unit: WeightUnit { settings().unit }
+
+    // MARK: - Cards
+
+    func clearCards() { cards = [] }
+
+    /// Hands over the cards made since last time.
+    func takeCards() -> [CoachCard] {
+        defer { cards = [] }
+        return cards
+    }
+
+    /// Saves what a card suggests.
+    func apply(_ card: CoachCard) throws {
+        switch card.content {
+        case .recommendation: break
+        case .set(let set):
+            try repository.logSet(
+                exerciseNamed: set.exercise, weightKg: set.weightKg, reps: set.reps
+            )
+        case .plan(let plan):
+            if let id = plan.id {
+                guard let saved = try repository.savedWorkout(id: id) else {
+                    throw WorkoutRepositoryError.notFound
+                }
+                let current = SavedWorkoutSummary(saved)
+                // Applying would silently undo an edit made after the card was shown.
+                guard current.exercises == plan.before, current.name == plan.name else {
+                    throw CoachRequestError(
+                        "\(plan.name) has changed since this was suggested. Ask the coach again."
+                    )
+                }
+            }
+            try repository.saveWorkout(id: plan.id, name: plan.name, exercises: plan.after)
+        }
+    }
+
+    func missingEquipment(for exercise: String) -> Equipment? {
+        library.missingEquipment(for: exercise, available: settings().available)
+    }
+
+    // MARK: - Tools
+
+    /// - Parameter exercise: Nil or blank lists recent workouts instead.
+    func workoutHistory(exercise text: String?) throws -> String {
+        guard let text, !text.trimmingCharacters(in: .whitespaces).isEmpty else {
+            return try recentWorkouts()
+        }
+        return try withExercise(text) { name in
+            var lines: [String] = []
+            if let entry = try activeEntry(for: name) {
+                let done = entry.sortedSets.filter(\.isCompleted)
+                    .map { PastSet(weightKg: $0.weightKg, reps: $0.reps) }
+                if !done.isEmpty { lines.append("In progress now: \(list(done))") }
+            }
+            if let exercise = try loggedExercise(name) {
+                let history = try repository.history(forExercise: exercise.persistentModelID)
+                lines += history.workouts.prefix(Self.maxWorkouts).map {
+                    "\(day($0.date)): \(list($0.sets))"
+                }
+            }
+            guard !lines.isEmpty else { return "\(name) has never been logged." }
+            return "\(name), newest first:\n" + lines.joined(separator: "\n")
+        }
+    }
+
+    func progressionRecommendation(exercise text: String) throws -> String {
+        try withExercise(text) { name in
+            guard let advice = try recommendation(for: name) else {
+                return "\(name) is done without added weight, so there's no weight to suggest."
+            }
+            let unit = unit
+            let title = advice.title(unit: unit, locale: locale)
+            let reason = advice.reasonText(unit: unit, locale: locale)
+            let content = CoachCard.Content.recommendation(
+                exercise: name, title: title, reason: reason
+            )
+            // The AI sometimes asks twice.
+            if !cards.contains(where: { $0.content == content }) {
+                cards.append(CoachCard(content: content))
+            }
+            return "\(name): \(title ?? "No weight to suggest yet"). Reason: \(reason)."
+        }
+    }
+
+    /// Filled in once the app reads HealthKit.
+    func recoveryStatus() -> String {
+        "Recovery data isn't available in this app yet. Don't guess it. Ask how the user feels."
+    }
+
+    func proposeSet(
+        exercise text: String, weight: Double, unit: WeightUnit, reps: Int
+    ) throws -> String {
+        guard try repository.activeWorkout() != nil else {
+            throw CoachRequestError(
+                "Not logged: no workout is in progress. Tell the user to start one in the Today tab."
+            )
+        }
+        let weightKg = unit.toKg(weight)
+        guard weightKg.isFinite, (0...Self.maxWeightKg).contains(weightKg) else {
+            throw CoachRequestError("Not logged: that weight isn't possible. Ask the user again.")
+        }
+        guard Self.repLimits.contains(reps) else {
+            throw CoachRequestError("Not logged: reps must be 1 to 100. Ask the user again.")
+        }
+        return try withExercise(text) { name in
+            let set = SetProposal(exercise: name, weightKg: weightKg, reps: reps)
+            cards.append(CoachCard(content: .set(set)))
+            return "Check the card, then tap Log to save \(name), "
+                + "\(unit.format(kg: weightKg, locale: locale)) × \(reps)."
+        }
+    }
+
+    func savedWorkouts() throws -> String {
+        let saved = try repository.savedWorkouts().map { SavedWorkoutSummary($0) }
+        guard !saved.isEmpty else { return "There are no saved workouts yet." }
+        return saved.map { "\($0.name): \(list($0.exercises))" }.joined(separator: "\n")
+    }
+
+    func propose(_ workout: NewWorkout) throws -> String {
+        let names = try repository.savedWorkouts().map(\.name)
+        return addCard(for: try resolver().resolve(workout, existingNames: names))
+    }
+
+    func propose(_ change: WorkoutChange) throws -> String {
+        let saved = try repository.savedWorkouts().map { SavedWorkoutSummary($0) }
+        return addCard(for: try resolver().resolve(change, saved: saved))
+    }
+
+    // MARK: - Suggestions without the AI
+
+    struct Suggestion: Identifiable, Equatable {
+        let exercise: String
+        let title: String?
+        let reason: String
+        var id: String { exercise }
+    }
+
+    /// The engine's advice for the exercises done most recently.
+    func recentSuggestions(limit: Int = 20) throws -> [Suggestion] {
+        var names: [String] = []
+        for workout in try repository.workouts() {
+            for entry in workout.sortedEntries {
+                guard let name = entry.exercise?.name, !names.contains(name),
+                      entry.sortedSets.contains(where: \.isCompleted) else { continue }
+                names.append(name)
+            }
+        }
+        let unit = unit
+        return try names.prefix(limit).compactMap { name in
+            try recommendation(for: name).map {
+                Suggestion(
+                    exercise: name, title: $0.title(unit: unit, locale: locale),
+                    reason: $0.reasonText(unit: unit, locale: locale)
+                )
+            }
+        }
+    }
+
+    /// The same advice as the workout screen if the exercise is in the workout in progress.
+    func recommendation(for name: String) throws -> Recommendation? {
+        let settings = settings()
+        let advisor = ExerciseAdvisor(
+            range: settings.range, unit: settings.unit, library: library
+        )
+        if let entry = try activeEntry(for: name), let session = entry.session {
+            let start = advisor.startingRecommendation(
+                for: name, from: try repository.history(for: entry), on: session.date
+            )
+            let done = entry.sortedSets.filter(\.isCompleted)
+                .map { PastSet(weightKg: $0.weightKg, reps: $0.reps) }
+            return advisor.engine(for: name).recommend(after: done, startingWith: start)
+        }
+        let history = try loggedExercise(name).map {
+            try repository.history(forExercise: $0.persistentModelID)
+        }
+        return advisor.startingRecommendation(
+            for: name, from: history ?? ExerciseHistory(), on: now()
+        )
+    }
+
+    // MARK: - Helpers
+
+    private func resolver() throws -> PlanChangeResolver {
+        PlanChangeResolver(
+            matcher: ExerciseMatcher(library: library),
+            logged: try repository.exercises().map(\.name), available: settings().available
+        )
+    }
+
+    private func addCard(for plan: PlanProposal) -> String {
+        // A corrected attempt replaces the earlier one.
+        cards.removeAll {
+            if case .plan(let old) = $0.content { return old.id == plan.id && old.name == plan.name }
+            return false
+        }
+        cards.append(CoachCard(content: .plan(plan)))
+        return "Check the preview of \(plan.name), then tap Apply to save it: \(list(plan.after))."
+    }
+
+    /// Runs `action` with the exercise's real name, or tells the AI to ask which one was meant.
+    private func withExercise(
+        _ text: String, _ action: (String) throws -> String
+    ) throws -> String {
+        let active = try repository.activeWorkout()?.sortedEntries.compactMap { $0.exercise?.name }
+        let match = ExerciseMatcher(library: library).match(
+            text, inWorkout: active ?? [], logged: try repository.exercises().map(\.name)
+        )
+        switch match {
+        case .one(let name): return try action(name)
+        case .several(let names):
+            return "Several exercises match. Ask the user which one: "
+                + names.joined(separator: ", ") + "."
+        case .none: return "No exercise is called \(text). Ask the user for another name."
+        }
+    }
+
+    private func loggedExercise(_ name: String) throws -> Exercise? {
+        try repository.exercises().first { ExerciseMatcher.isSame($0.name, name) }
+    }
+
+    private func activeEntry(for name: String) throws -> WorkoutExercise? {
+        try repository.activeWorkout()?.sortedEntries.first {
+            $0.exercise.map { ExerciseMatcher.isSame($0.name, name) } ?? false
+        }
+    }
+
+    private func recentWorkouts() throws -> String {
+        let workouts = try repository.workouts().prefix(Self.maxWorkouts)
+        guard !workouts.isEmpty else { return "No workouts have been logged yet." }
+        return "Today is \(day(now())). Newest first:\n" + workouts.map { workout in
+            let done = workout.sortedEntries.compactMap { entry -> PlannedExercise? in
+                let count = entry.sortedSets.filter(\.isCompleted).count
+                guard count > 0, let name = entry.exercise?.name else { return nil }
+                return PlannedExercise(name: name, setCount: count)
+            }
+            return "\(day(workout.date)), \(workout.name)\(workout.isActive ? " (in progress)" : "")"
+                + ": \(done.isEmpty ? "nothing done yet" : list(done))"
+        }.joined(separator: "\n")
+    }
+
+    private func list(_ exercises: [PlannedExercise]) -> String {
+        exercises.map { "\($0.name) (\($0.setCount) \($0.setCount == 1 ? "set" : "sets"))" }
+            .joined(separator: ", ")
+    }
+
+    private func list(_ sets: [PastSet]) -> String {
+        sets.map { "\(unit.format(kg: $0.weightKg, locale: locale)) × \($0.reps)" }
+            .joined(separator: ", ")
+    }
+
+    private func day(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: locale).month().day().year())
+    }
+}
