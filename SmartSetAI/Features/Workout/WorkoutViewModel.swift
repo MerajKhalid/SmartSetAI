@@ -239,27 +239,20 @@ final class WorkoutViewModel {
                 isGone = true
                 return
             }
+            let advisor = workout.isActive ? repRange.map {
+                ExerciseAdvisor(range: $0, unit: unit, library: library)
+            } : nil
             entries = try workout.sortedEntries.compactMap { entry in
                 guard let exercise = entry.exercise else { return nil }
-                let equipment = library.exercise(named: exercise.name)?.equipment
-                let usesBodyWeight = equipment == .bodyOnly
-                let engine = workout.isActive ? repRange.map {
-                    ProgressionEngine(
-                        range: $0, unit: unit,
-                        kind: LoadKind(name: exercise.name, equipment: equipment)
-                    )
-                } : nil
+                let usesBodyWeight = library.exercise(named: exercise.name)?.equipment == .bodyOnly
                 return WorkoutEntry(
                     id: entry.persistentModelID,
                     exercise: ExerciseLink(id: exercise.persistentModelID, name: exercise.name),
                     lastTime: try repository.previousSets(for: entry).map { SetRow($0) },
-                    startingRecommendation: try engine.flatMap {
-                        let history = try repository.history(for: entry)
-                        // "Pick a weight" makes no sense for push-ups.
-                        if usesBodyWeight && history.workouts.isEmpty { return nil }
-                        return $0.recommend(from: history, on: workout.date)
-                    },
-                    engine: engine,
+                    startingRecommendation: try advisor?.startingRecommendation(
+                        for: exercise.name, from: repository.history(for: entry), on: workout.date
+                    ),
+                    engine: advisor?.engine(for: exercise.name),
                     sets: entry.sortedSets.map { draft($0, usesBodyWeight: usesBodyWeight) }
                 )
             }

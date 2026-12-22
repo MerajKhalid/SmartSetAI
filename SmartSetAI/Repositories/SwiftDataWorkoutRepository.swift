@@ -228,6 +228,33 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         }
     }
 
+    func logSet(exerciseNamed name: String, weightKg: Double, reps: Int) throws {
+        try saving {
+            guard let session = try activeWorkout() else {
+                throw WorkoutRepositoryError.noActiveWorkout
+            }
+            let exercise = try findOrInsertExercise(named: name)
+            if !session.entries.contains(where: { $0.exercise === exercise }) {
+                let order = (session.entries.map(\.order).max() ?? -1) + 1
+                // One set rather than as many as last time, as only one is being logged.
+                try insertEntryWithPlannedSets(for: exercise, in: session, order: order, setCount: 1)
+            }
+            let sets = session.entries.first { $0.exercise === exercise }?.sortedSets ?? []
+            let set: ExerciseSet
+            if let planned = sets.first(where: { !$0.isCompleted }) {
+                set = planned
+            } else {
+                set = insertPlannedSet(
+                    weightKg: weightKg, reps: reps, order: (sets.last?.order ?? -1) + 1,
+                    exercise: exercise, session: session
+                )
+            }
+            set.weightKg = weightKg
+            set.reps = reps
+            set.isCompleted = true
+        }
+    }
+
     func completedSets(forExercise id: PersistentIdentifier) throws -> [ExerciseSet] {
         let matches = FetchDescriptor<Exercise>(
             predicate: #Predicate { $0.persistentModelID == id }
@@ -251,13 +278,18 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         }
         let earlier = try earlierWorkouts(with: exercise, before: session)
         return ExerciseHistory(
-            workouts: samePlanOrAll(earlier, as: session).map { workout, sets in
-                PastWorkout(
-                    date: workout.date,
-                    sets: sets.map { PastSet(weightKg: $0.weightKg, reps: $0.reps) }
-                )
-            },
+            workouts: samePlanOrAll(earlier, as: session).map { Self.pastWorkout($0) },
             lastDone: earlier.first?.workout.date
+        )
+    }
+
+    func history(forExercise id: PersistentIdentifier) throws -> ExerciseHistory {
+        guard let exercise = try exercises().first(where: { $0.persistentModelID == id }) else {
+            return ExerciseHistory()
+        }
+        let finished = try finishedSets(of: exercise, in: workouts().filter { !$0.isActive })
+        return ExerciseHistory(
+            workouts: finished.map { Self.pastWorkout($0) }, lastDone: finished.first?.workout.date
         )
     }
 
@@ -305,11 +337,26 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
     private func earlierWorkouts(
         with exercise: Exercise, before session: WorkoutSession
     ) throws -> [EarlierWorkout] {
-        try workouts().filter { $0 !== session && $0.date < session.date }.compactMap { workout in
+        try finishedSets(
+            of: exercise, in: workouts().filter { $0 !== session && $0.date < session.date }
+        )
+    }
+
+    private func finishedSets(
+        of exercise: Exercise, in workouts: [WorkoutSession]
+    ) -> [EarlierWorkout] {
+        workouts.compactMap { workout in
             let sets = workout.entries.first { $0.exercise === exercise }?
                 .sortedSets.filter(\.isCompleted) ?? []
             return sets.isEmpty ? nil : (workout, sets)
         }
+    }
+
+    private static func pastWorkout(_ earlier: EarlierWorkout) -> PastWorkout {
+        PastWorkout(
+            date: earlier.workout.date,
+            sets: earlier.sets.map { PastSet(weightKg: $0.weightKg, reps: $0.reps) }
+        )
     }
 
     /// Only the times the same saved workout was done, or all of them if there are none.
@@ -361,12 +408,14 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         }
     }
 
+    @discardableResult
     private func insertPlannedSet(
         weightKg: Double, reps: Int, order: Int, exercise: Exercise?, session: WorkoutSession?
-    ) {
+    ) -> ExerciseSet {
         let set = ExerciseSet(weightKg: weightKg, reps: reps, order: order, isCompleted: false)
         context.insert(set)
         set.exercise = exercise
         set.session = session
+        return set
     }
 }

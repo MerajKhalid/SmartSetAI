@@ -57,6 +57,9 @@ protocol WorkoutRepository {
         id: PersistentIdentifier, weightKg: Double, reps: Int, isCompleted: Bool
     ) throws
     func deleteSet(id: PersistentIdentifier) throws
+    /// Records a set as done in the workout in progress. Uses the exercise's first unfinished
+    /// set, or adds one, and adds the exercise too if the workout doesn't have it.
+    func logSet(exerciseNamed name: String, weightKg: Double, reps: Int) throws
     /// An exercise's completed sets across all workouts, oldest first.
     func completedSets(forExercise id: PersistentIdentifier) throws -> [ExerciseSet]
     /// What was lifted last time: from the latest time this saved workout was done with this
@@ -65,6 +68,8 @@ protocol WorkoutRepository {
     /// Every earlier time, for suggesting what to do next. Chosen like `previousSets`, so the
     /// suggestion is always based on the "last time" shown.
     func history(for entry: WorkoutExercise) throws -> ExerciseHistory
+    /// Every finished time an exercise was done, in any workout.
+    func history(forExercise id: PersistentIdentifier) throws -> ExerciseHistory
 }
 
 enum WorkoutRepositoryError: LocalizedError {
@@ -72,6 +77,7 @@ enum WorkoutRepositoryError: LocalizedError {
     case emptyWorkoutName
     case duplicateWorkoutName
     case workoutAlreadyActive
+    case noActiveWorkout
     case exerciseAlreadyStarted
     case exerciseAlreadyInWorkout
     case notFound
@@ -82,6 +88,7 @@ enum WorkoutRepositoryError: LocalizedError {
         case .emptyWorkoutName: "Please enter a workout name."
         case .duplicateWorkoutName: "You already have a saved workout with this name."
         case .workoutAlreadyActive: "Finish your current workout before starting another."
+        case .noActiveWorkout: "Start a workout first, then log your sets."
         case .exerciseAlreadyStarted: "You've already done a set of this exercise."
         case .exerciseAlreadyInWorkout: "This workout already has that exercise."
         case .notFound: "This item no longer exists."

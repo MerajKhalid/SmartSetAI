@@ -76,6 +76,12 @@ final class FakeWorkoutRepository: WorkoutRepository {
     func history(for entry: WorkoutExercise) throws -> ExerciseHistory {
         try working().history(for: entry)
     }
+    func history(forExercise id: PersistentIdentifier) throws -> ExerciseHistory {
+        try working().history(forExercise: id)
+    }
+    func logSet(exerciseNamed name: String, weightKg: Double, reps: Int) throws {
+        try working().logSet(exerciseNamed: name, weightKg: weightKg, reps: reps)
+    }
 }
 
 extension WorkoutRepository {

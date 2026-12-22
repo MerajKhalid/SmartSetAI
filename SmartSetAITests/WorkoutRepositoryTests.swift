@@ -321,4 +321,49 @@ final class WorkoutRepositoryTests: XCTestCase {
         ))
         XCTAssertEqual(try names(id), ["Bench", "Dips"])
     }
+
+    // MARK: Logging a set by name
+
+    func testLoggingFillsThePlannedSetThenAddsMore() throws {
+        let saved = try repository.createSaved("Push", [("Bench", 1)])
+        let id = try repository.startWorkout(fromSaved: saved, at: day1)
+
+        try repository.logSet(exerciseNamed: "bench", weightKg: 60, reps: 8)
+        XCTAssertEqual(try entries(id)[0].sortedSets.count, 1)
+        try repository.logSet(exerciseNamed: "Bench", weightKg: 65, reps: 6)
+
+        let sets = try entries(id)[0].sortedSets
+        XCTAssertEqual(sets.map(\.weightKg), [60, 65])
+        XCTAssertEqual(sets.map(\.reps), [8, 6])
+        XCTAssertTrue(sets.allSatisfy(\.isCompleted))
+    }
+
+    func testLoggingAddsAMissingExerciseWithOneSet() throws {
+        try repository.logWorkout(at: day1, [("Dips", [(0, 10), (0, 9)])])
+        let id = try repository.startWorkout(fromSaved: nil, at: day2)
+        try repository.addExercise(named: "Bench", toWorkout: id)
+
+        try repository.logSet(exerciseNamed: "Dips", weightKg: 5, reps: 7)
+
+        XCTAssertEqual(try names(id), ["Bench", "Dips"])
+        XCTAssertEqual(try entries(id)[1].sortedSets.map(\.reps), [7])
+    }
+
+    func testLoggingWithoutAWorkoutSavesNothing() throws {
+        XCTAssertThrowsError(try repository.logSet(exerciseNamed: "Bench", weightKg: 60, reps: 8))
+        XCTAssertTrue(try repository.exercises().isEmpty)
+        XCTAssertTrue(try repository.workouts().isEmpty)
+    }
+
+    func testHistoryForAnExerciseLeavesOutTheWorkoutInProgress() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(60, 8)])])
+        try repository.logWorkout(at: day2, [("Bench", [(65, 7)])])
+        _ = try repository.startWorkout(fromSaved: nil, at: day3)
+        try repository.logSet(exerciseNamed: "Bench", weightKg: 70, reps: 6)
+
+        let bench = try XCTUnwrap(repository.exercises().first).persistentModelID
+        let history = try repository.history(forExercise: bench)
+        XCTAssertEqual(history.workouts.map { $0.sets.map(\.weightKg) }, [[65], [60]])
+        XCTAssertEqual(history.lastDone, day2)
+    }
 }
