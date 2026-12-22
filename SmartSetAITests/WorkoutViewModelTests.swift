@@ -166,6 +166,22 @@ final class WorkoutViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.finish())
     }
 
+    func testBodyWeightExercisesOnlyNeedReps() throws {
+        let viewModel = try makeViewModel()
+        viewModel.addExercise(named: "Pushups")
+        let set = viewModel.entries[1].sets[0]
+        XCTAssertEqual(set.weightText, "0")
+        XCTAssertEqual(set.repsText, "")
+        viewModel.toggleCompleted(set: set.id)
+        XCTAssertFalse(viewModel.entries[1].sets[0].isCompleted)
+        viewModel.setReps("12", forSet: set.id)
+        viewModel.toggleCompleted(set: set.id)
+        XCTAssertTrue(viewModel.entries[1].sets[0].isCompleted)
+        // Extra weight can still be added.
+        viewModel.setWeight("10", forSet: set.id)
+        XCTAssertEqual(viewModel.entries[1].sets[0].weightKg, 10)
+    }
+
     // MARK: Swapping an exercise
 
     func testSwapIsOfferedOnlyWhenNeededAndNotStarted() throws {

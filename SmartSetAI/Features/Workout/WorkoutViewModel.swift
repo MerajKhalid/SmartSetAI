@@ -189,11 +189,12 @@ final class WorkoutViewModel {
             }
             entries = try workout.sortedEntries.compactMap { entry in
                 guard let exercise = entry.exercise else { return nil }
+                let usesBodyWeight = library.exercise(named: exercise.name)?.equipment == .bodyOnly
                 return WorkoutEntry(
                     id: entry.persistentModelID,
                     exercise: ExerciseLink(id: exercise.persistentModelID, name: exercise.name),
                     lastTime: try repository.previousSets(for: entry).map { SetRow($0) },
-                    sets: entry.sortedSets.map(draft)
+                    sets: entry.sortedSets.map { draft($0, usesBodyWeight: usesBodyWeight) }
                 )
             }
             summary = WorkoutSummary(workout)
@@ -204,9 +205,10 @@ final class WorkoutViewModel {
         }
     }
 
-    private func draft(_ set: ExerciseSet) -> SetDraft {
-        // A new set is stored as 0 × 0 but should look empty.
-        let isBlank = !set.isCompleted && set.weightKg == 0 && set.reps == 0
+    private func draft(_ set: ExerciseSet, usesBodyWeight: Bool) -> SetDraft {
+        // A new set is stored as 0 × 0 but its weight should look empty, except for body weight
+        // exercises, where 0 is right and only the reps need typing.
+        let isBlank = !set.isCompleted && set.weightKg == 0 && set.reps == 0 && !usesBodyWeight
         return SetDraft(
             id: set.persistentModelID,
             weightText: isBlank ? "" : unit.editableText(kg: set.weightKg, locale: locale),
