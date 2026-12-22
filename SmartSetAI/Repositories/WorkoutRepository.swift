@@ -62,6 +62,9 @@ protocol WorkoutRepository {
     /// What was lifted last time: from the latest time this saved workout was done with this
     /// exercise, or else from any earlier workout.
     func previousSets(for entry: WorkoutExercise) throws -> [ExerciseSet]
+    /// Every earlier time, for suggesting what to do next. Chosen like `previousSets`, so the
+    /// suggestion is always based on the "last time" shown.
+    func history(for entry: WorkoutExercise) throws -> ExerciseHistory
 }
 
 enum WorkoutRepositoryError: LocalizedError {

@@ -175,6 +175,33 @@ final class WorkoutRepositoryTests: XCTestCase {
         XCTAssertEqual(try entries(id)[0].sortedSets.map(\.weightKg), [60])
     }
 
+    func testHistoryIsNewestFirstAndPrefersTheSameSavedWorkout() throws {
+        let heavy = try repository.createSaved("Heavy", [("Bench", 2)])
+        try repository.logWorkout(from: heavy, at: day1, [("Bench", [(100, 3), (90, 5)])])
+        try repository.logWorkout(from: heavy, at: day2, [("Bench", [(105, 3), (95, 5)])])
+        try repository.logWorkout(at: day3, [("Bench", [(50, 15)])])
+        let id = try repository.startWorkout(fromSaved: heavy, at: day3.addingTimeInterval(86_400))
+        let history = try repository.history(for: entries(id)[0])
+        XCTAssertEqual(history.workouts, [
+            PastWorkout(
+                date: day2, sets: [PastSet(weightKg: 105, reps: 3), PastSet(weightKg: 95, reps: 5)]
+            ),
+            PastWorkout(
+                date: day1, sets: [PastSet(weightKg: 100, reps: 3), PastSet(weightKg: 90, reps: 5)]
+            ),
+        ])
+        // Doing it elsewhere still counts as having trained recently.
+        XCTAssertEqual(history.lastDone, day3)
+    }
+
+    func testHistoryFallsBackToOtherWorkoutsAndCanBeEmpty() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(60, 8)])])
+        let plan = try repository.createSaved("Plan", [("Bench", 1), ("Dips", 1)])
+        let id = try repository.startWorkout(fromSaved: plan, at: day2)
+        XCTAssertEqual(try repository.history(for: entries(id)[0]).workouts.map(\.date), [day1])
+        XCTAssertEqual(try repository.history(for: entries(id)[1]), ExerciseHistory())
+    }
+
     // MARK: Exercises and sets
 
     func testExerciseNamesIgnoreCaseAndSpacesAndAreAddedOnce() throws {

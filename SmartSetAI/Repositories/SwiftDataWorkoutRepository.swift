@@ -245,7 +245,25 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         return try previousSets(of: exercise, before: session)
     }
 
+    func history(for entry: WorkoutExercise) throws -> ExerciseHistory {
+        guard let exercise = entry.exercise, let session = entry.session else {
+            return ExerciseHistory()
+        }
+        let earlier = try earlierWorkouts(with: exercise, before: session)
+        return ExerciseHistory(
+            workouts: samePlanOrAll(earlier, as: session).map { workout, sets in
+                PastWorkout(
+                    date: workout.date,
+                    sets: sets.map { PastSet(weightKg: $0.weightKg, reps: $0.reps) }
+                )
+            },
+            lastDone: earlier.first?.workout.date
+        )
+    }
+
     // MARK: - Helpers
+
+    private typealias EarlierWorkout = (workout: WorkoutSession, sets: [ExerciseSet])
 
     /// Saves all of the changes or none, so a failure can't leave half a workout behind.
     private func saving<T>(_ changes: () throws -> T) throws -> T {
@@ -279,16 +297,28 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
     private func previousSets(
         of exercise: Exercise, before session: WorkoutSession
     ) throws -> [ExerciseSet] {
-        let earlier = try workouts().filter { $0 !== session && $0.date < session.date }
-        let samePlan = session.savedWorkout.map { saved in
-            earlier.filter { $0.savedWorkout === saved }
-        } ?? []
-        for workout in samePlan + earlier {
+        let earlier = try earlierWorkouts(with: exercise, before: session)
+        return samePlanOrAll(earlier, as: session).first?.sets ?? []
+    }
+
+    /// Earlier workouts where the exercise was done, with its completed sets, newest first.
+    private func earlierWorkouts(
+        with exercise: Exercise, before session: WorkoutSession
+    ) throws -> [EarlierWorkout] {
+        try workouts().filter { $0 !== session && $0.date < session.date }.compactMap { workout in
             let sets = workout.entries.first { $0.exercise === exercise }?
                 .sortedSets.filter(\.isCompleted) ?? []
-            if !sets.isEmpty { return sets }
+            return sets.isEmpty ? nil : (workout, sets)
         }
-        return []
+    }
+
+    /// Only the times the same saved workout was done, or all of them if there are none.
+    private func samePlanOrAll(
+        _ earlier: [EarlierWorkout], as session: WorkoutSession
+    ) -> [EarlierWorkout] {
+        guard let saved = session.savedWorkout else { return earlier }
+        let samePlan = earlier.filter { $0.workout.savedWorkout === saved }
+        return samePlan.isEmpty ? earlier : samePlan
     }
 
     private func findOrInsertExercise(named name: String) throws -> Exercise {

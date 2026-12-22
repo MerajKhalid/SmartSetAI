@@ -73,6 +73,9 @@ final class FakeWorkoutRepository: WorkoutRepository {
     func previousSets(for entry: WorkoutExercise) throws -> [ExerciseSet] {
         try working().previousSets(for: entry)
     }
+    func history(for entry: WorkoutExercise) throws -> ExerciseHistory {
+        try working().history(for: entry)
+    }
 }
 
 extension WorkoutRepository {
