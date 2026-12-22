@@ -23,14 +23,40 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testLogSetThenSeeItInHistoryAndDeleteIt() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-weightUnit", "lb"]
         app.launch()
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
+        app.buttons["Add Set"].tap()
+        let name = app.textFields["Exercise name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        name.tap()
+        name.typeText("Squat")
+        app.textFields["weightField"].tap()
+        app.textFields["weightField"].typeText("135")
+        app.textFields["repsField"].tap()
+        app.textFields["repsField"].typeText("5")
+        app.buttons["Save"].tap()
+
+        let row = app.staticTexts["135 lb × 5"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+
+        app.tabBars.buttons["History"].tap()
+        let session = app.buttons["sessionRow"].firstMatch
+        XCTAssertTrue(session.waitForExistence(timeout: 5))
+        session.tap()
+        let exercise = app.buttons["Squat"].firstMatch
+        XCTAssertTrue(exercise.waitForExistence(timeout: 5))
+        exercise.tap()
+        XCTAssertTrue(app.staticTexts["Heaviest weight"].waitForExistence(timeout: 5))
+
+        app.tabBars.buttons["Today"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["No sets yet"].waitForExistence(timeout: 5))
     }
 
     @MainActor
