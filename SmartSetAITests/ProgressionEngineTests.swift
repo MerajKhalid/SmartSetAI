@@ -100,14 +100,8 @@ final class ProgressionEngineTests: XCTestCase {
         check(recommend([[(100, 7), (100, 6), (100, 5)]]), "Stay at 100 lb")
     }
 
-    func testWarmUpsAndLighterSetsAreIgnored() {
-        let result = recommend([[(45, 12), (95, 5), (135, 7), (115, 12)]])
-        check(result, "Stay at 135 lb")
-        XCTAssertEqual(result?.warmUpBelowKg ?? 0, WeightUnit.lb.toKg(101.25), accuracy: 0.001)
-        // Two steps lighter is never a warm-up, however light the weight.
-        XCTAssertEqual(
-            recommend([[(20, 7)]])?.warmUpBelowKg ?? 0, WeightUnit.lb.toKg(10), accuracy: 0.001
-        )
+    func testTheHeaviestWeightDecides() {
+        check(recommend([[(45, 12), (95, 5), (135, 7), (115, 12)]]), "Stay at 135 lb")
     }
 
     func testCustomRanges() {
@@ -188,17 +182,12 @@ final class ProgressionEngineTests: XCTestCase {
         check(nextSet(after: [(135, 5), (130, 5)], last: (135, 7)), "Next set: use 125 lb")
     }
 
-    func testWarmUpsAndDropSetsDoNotChangeTheNextSet() {
-        check(nextSet(after: [(45, 12), (95, 10)], last: (135, 9)), "Use 140 lb")
-        check(nextSet(after: [(135, 7), (95, 15)], last: (135, 7)), "Next set: stay at 135 lb")
-        check(nextSet(after: [(135, 7), (115, 12)], last: (135, 7)), "Next set: stay at 135 lb")
-        // Starting a step below last time's heaviest is a real set.
-        check(nextSet(after: [(135, 9)], last: (140, 7)), "Next set: use 140 lb")
-        // Starting lighter because it was suggested isn't a warm-up.
-        check(nextSet(after: [(130, 9)], last: (135, 5)), "Next set: use 135 lb")
+    func testEverySetDoneCountsWhateverItsWeight() {
+        check(nextSet(after: [(95, 10)], last: (135, 9)), "Next set: use 100 lb")
+        check(nextSet(after: [(135, 7), (115, 12)], last: (135, 7)), "Next set: use 120 lb")
     }
 
-    func testEverySetCountsTheFirstTime() {
+    func testNextSetWorksTheFirstTime() {
         check(nextSet(after: [(45, 12)], last: nil), "Next set: use 50 lb")
     }
 

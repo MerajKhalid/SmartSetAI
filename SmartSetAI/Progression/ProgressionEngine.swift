@@ -33,8 +33,6 @@ struct Recommendation: Equatable {
 
     /// Nil the first time, when there's nothing to base a weight on.
     let weightKg: Double?
-    /// Sets lighter than this are warm-ups, which the suggestion isn't for.
-    let warmUpBelowKg: Double
     let reason: Reason
     /// True when it's based on a set just done, rather than on earlier workouts.
     var isForNextSet = false
@@ -58,48 +56,37 @@ struct ProgressionEngine {
     /// What to start with today. Nil when the exercise was done without any added weight.
     func recommend(from history: ExerciseHistory, on today: Date) -> Recommendation? {
         guard let latest = history.workouts.first, let last = decidingSet(latest) else {
-            return Recommendation(weightKg: nil, warmUpBelowKg: 0, reason: .firstTime(range))
+            return Recommendation(weightKg: nil, reason: .firstTime(range))
         }
         guard last.weightKg > 0 else { return nil }
-        func suggest(_ weightKg: Double, _ reason: Recommendation.Reason) -> Recommendation {
-            Recommendation(
-                weightKg: weightKg, warmUpBelowKg: warmUpLimit(heaviestKg: last.weightKg),
-                reason: reason
-            )
-        }
 
         let days = daysBetween(max(latest.date, history.lastDone ?? latest.date), today)
         if days >= Self.longBreakDays {
-            return suggest(muchLighter(last.weightKg) ?? last.weightKg, .longBreak(days: days))
+            return Recommendation(
+                weightKg: muchLighter(last.weightKg) ?? last.weightKg, reason: .longBreak(days: days)
+            )
         }
         let change = change(after: last)
         if case .stay = change.reason, isPlateau(history.workouts),
            let lighter = muchLighter(last.weightKg) {
-            return suggest(
-                lighter, .plateau(workouts: Self.plateauWorkouts, weightKg: last.weightKg)
+            return Recommendation(
+                weightKg: lighter,
+                reason: .plateau(workouts: Self.plateauWorkouts, weightKg: last.weightKg)
             )
         }
-        return suggest(change.weightKg, change.reason)
+        return Recommendation(weightKg: change.weightKg, reason: change.reason)
     }
 
-    /// What to use for the next set, going by the sets done so far today. Until a set that isn't
-    /// a warm-up is done, that's still the starting suggestion.
+    /// What to use for the next set, going by the last set done today. Before any are done,
+    /// that's still the starting suggestion.
     func recommend(
         after done: [PastSet], startingWith start: Recommendation?
     ) -> Recommendation? {
-        var result = start
-        let warmUpBelowKg = start?.warmUpBelowKg ?? 0
-        var ignoredBelowKg = warmUpBelowKg
-        for set in done where set.weightKg > 0 && shown(set.weightKg) >= shown(ignoredBelowKg) {
-            let change = change(after: set)
-            // After a real set, a lighter one is a drop set, unless going lighter was suggested.
-            ignoredBelowKg = min(set.weightKg, change.weightKg)
-            result = Recommendation(
-                weightKg: change.weightKg, warmUpBelowKg: min(warmUpBelowKg, change.weightKg),
-                reason: change.reason, isForNextSet: true
-            )
-        }
-        return result
+        guard let last = done.last(where: { $0.weightKg > 0 }) else { return start }
+        let change = change(after: last)
+        return Recommendation(
+            weightKg: change.weightKg, reason: change.reason, isForNextSet: true
+        )
     }
 
     // MARK: - Helpers
@@ -131,17 +118,10 @@ struct ProgressionEngine {
         return (set.weightKg, .stay(reps: set.reps, weightKg: set.weightKg))
     }
 
-    /// The first set at the heaviest weight: past the warm-ups, but before getting tired.
+    /// The first set at the heaviest weight, before getting tired.
     private func decidingSet(_ workout: PastWorkout) -> PastSet? {
         let heaviest = workout.sets.map(\.weightKg).max()
         return workout.sets.first { $0.weightKg == heaviest }
-    }
-
-    /// Weights often go up a step or two between sets, so only a set well below the heaviest
-    /// is a warm-up: under three quarters of it, and more than two steps lighter.
-    private func warmUpLimit(heaviestKg: Double) -> Double {
-        let heaviest = shown(heaviestKg)
-        return unit.toKg(max(0, min(heaviest * 0.75, heaviest - 2 * step)))
     }
 
     private func isPlateau(_ workouts: [PastWorkout]) -> Bool {

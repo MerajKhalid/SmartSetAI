@@ -200,16 +200,16 @@ final class WorkoutViewModelTests: XCTestCase {
         viewModel.entries[0].recommendation?.title(unit: .kg, locale: Locale(identifier: "en_US"))
     }
 
-    func testUsingASuggestionChangesOnlyTheWeightOfSetsItIsFor() throws {
+    func testUsingASuggestionChangesTheWeightOfEveryUnfinishedSet() throws {
         let viewModel = try makeViewModel(after: [(40, 10), (60, 9), (60, 8), (60, 7)])
         XCTAssertEqual(title(viewModel), "Use 62.5 kg")
         viewModel.toggleCompleted(set: viewModel.entries[0].sets[1].id)
         XCTAssertEqual(title(viewModel), "Next set: use 62.5 kg")
         XCTAssertTrue(viewModel.canUseRecommendation(for: viewModel.entries[0]))
 
-        // The warm-up and the finished set are left alone.
+        // The finished set is left alone.
         viewModel.useRecommendation(forEntry: viewModel.entries[0].id)
-        let expected = ["40 × 10", "60 × 9", "62.5 × 8", "62.5 × 7"]
+        let expected = ["62.5 × 10", "60 × 9", "62.5 × 8", "62.5 × 7"]
         XCTAssertEqual(texts(viewModel), expected)
         XCTAssertFalse(viewModel.canUseRecommendation(for: viewModel.entries[0]))
         // It was saved, not just shown.

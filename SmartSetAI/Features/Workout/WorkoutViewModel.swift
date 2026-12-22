@@ -183,19 +183,14 @@ final class WorkoutViewModel {
         }
     }
 
-    /// Leaves out finished sets, and warm-ups, which are much lighter.
+    /// Every unfinished set that doesn't have the suggested weight yet.
     private func setsToFill(in entry: WorkoutEntry) -> [SetDraft] {
-        guard let recommendation = entry.recommendation, let weightKg = recommendation.weightKg
-        else { return [] }
-        // Allows for tiny differences from converting between pounds and kilograms.
-        let tolerance = 0.01
+        guard let weightKg = entry.recommendation?.weightKg else { return [] }
         return entry.sets.filter { set in
             guard !set.isCompleted else { return false }
-            // Body weight sets start at 0 rather than empty, so no reps also means blank.
-            guard let current = set.weightKg, current > 0 || set.reps != nil else { return true }
-            let isWarmUp = current < recommendation.warmUpBelowKg - tolerance
-            let isFilled = abs(current - weightKg) < tolerance
-            return !isWarmUp && !isFilled
+            guard let current = set.weightKg else { return true }
+            // Allows for tiny differences from converting between pounds and kilograms.
+            return abs(current - weightKg) >= 0.01
         }
     }
 
