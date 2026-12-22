@@ -50,6 +50,16 @@ final class LibraryViewModelTests: XCTestCase {
         XCTAssertTrue(hidden().contains("Barbell Squat"))
     }
 
+    func testChestPressFindsTheHiddenBarbellBenchPress() {
+        let viewModel = LibraryViewModel()
+        viewModel.onlyAvailable = true
+        viewModel.searchText = "chest press"
+        XCTAssertTrue(
+            viewModel.results(available: noBarbell).contains { $0.name == "Dumbbell Bench Press" }
+        )
+        XCTAssertTrue(viewModel.hiddenResults(available: noBarbell).contains { $0.name == bench })
+    }
+
     func testAlternativesRespectTheEquipmentFilterAndWhatIsOwned() throws {
         let viewModel = LibraryViewModel()
         let squat = try XCTUnwrap(viewModel.library.exercise(named: "Barbell Squat"))

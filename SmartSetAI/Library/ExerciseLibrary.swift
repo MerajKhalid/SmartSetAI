@@ -26,7 +26,7 @@ final class ExerciseLibrary {
     /// A to Z.
     let exercises: [LibraryExercise]
     private let byName: [String: LibraryExercise]
-    private let searchKeys: [LibraryExercise.ID: String]
+    private let nameKeys: [LibraryExercise.ID: String]
 
     convenience init(data: Data) throws {
         self.init(exercises: try JSONDecoder().decode([LibraryExercise].self, from: data)
@@ -38,7 +38,7 @@ final class ExerciseLibrary {
             $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
         byName = Dictionary(exercises.map { ($0.name.lowercased(), $0) }) { first, _ in first }
-        searchKeys = Dictionary(exercises.map { ($0.id, Self.searchKey($0.name)) }) { first, _ in first }
+        nameKeys = Dictionary(exercises.map { ($0.id, Self.searchKey($0.name)) }) { first, _ in first }
     }
 
     /// Nil for exercises the user made up.
@@ -47,20 +47,29 @@ final class ExerciseLibrary {
     }
 
     /// - Parameters:
-    ///   - text: Every word must appear in the name, in any order. Blank matches everything.
+    ///   - text: Every word must appear in the name or main muscle, in any order, so "chest
+    ///     press" finds bench presses. Blank matches everything.
     ///   - equipment: Matches exercises using any of these. Empty matches everything.
     ///   - available: If given, leaves out exercises that need other equipment.
+    /// - Returns: Exercises whose name alone matches, A to Z, then the others, A to Z.
     func search(
         _ text: String = "", muscle: Muscle? = nil, equipment: Set<Equipment> = [],
         available: AvailableEquipment? = nil
     ) -> [LibraryExercise] {
         let words = Self.searchKey(text).split(whereSeparator: \.isWhitespace)
-        return exercises.filter { exercise in
+        let matches = exercises.filter { exercise in
             (muscle.map(exercise.primaryMuscles.contains) ?? true)
                 && (equipment.isEmpty || equipment.contains(exercise.equipment))
                 && (available.map { $0[exercise.equipment] } ?? true)
-                && words.allSatisfy { searchKeys[exercise.id, default: ""].contains($0) }
+                && words.allSatisfy { word in
+                    nameKeys[exercise.id, default: ""].contains(word)
+                        || exercise.primaryMuscles.contains { $0.rawValue.contains(word) }
+                }
         }
+        let isNameMatch = { (exercise: LibraryExercise) in
+            words.allSatisfy { self.nameKeys[exercise.id, default: ""].contains($0) }
+        }
+        return matches.filter(isNameMatch) + matches.filter { !isNameMatch($0) }
     }
 
     /// The best alternatives that work the same main muscle with the equipment available.

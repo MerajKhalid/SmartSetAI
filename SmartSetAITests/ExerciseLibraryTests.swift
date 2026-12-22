@@ -52,6 +52,14 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertEqual(names(small.search("squat row")), [])
     }
 
+    func testSearchAlsoMatchesTheMainMuscleAfterNameMatches() {
+        XCTAssertEqual(
+            names(small.search("chest press")), ["Barbell Bench Press", "Dumbbell Bench Press"]
+        )
+        let library = ExerciseLibrary(exercises: [make("Bench Press"), make("Machine Chest Press")])
+        XCTAssertEqual(names(library.search("chest press")), ["Machine Chest Press", "Bench Press"])
+    }
+
     func testFilters() {
         XCTAssertEqual(names(small.search(muscle: .quadriceps)), ["Barbell Squat", "Goblet Squat"])
         XCTAssertEqual(names(small.search(equipment: [.dumbbell])), ["Dumbbell Bench Press"])
