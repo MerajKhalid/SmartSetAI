@@ -193,6 +193,7 @@ final class SmartSetAIUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Barbell"].waitForExistence(timeout: 10))
         app.buttons["Barbell"].tap()
         app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["My Equipment"].waitForNonExistence(timeout: 10))
 
         // In the library, an alternative opens its own page.
         turnOnOnlyMyEquipment(in: app)
@@ -310,6 +311,7 @@ final class SmartSetAIUITests: XCTestCase {
     private func turnOnOnlyMyEquipment(in app: XCUIApplication) {
         let toggle = app.switches["Only my equipment"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        waitUntilStill(toggle)
         // The row is wide, and only the switch at its end responds to taps.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "1")
@@ -322,8 +324,23 @@ final class SmartSetAIUITests: XCTestCase {
         search.tap()
         search.typeText("barbell squat\n")
         XCTAssertTrue(app.staticTexts["Hidden results"].waitForExistence(timeout: 10))
+        waitUntilStill(app.staticTexts["Barbell Squat"].firstMatch)
         app.staticTexts["Barbell Squat"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Dumbbell Squat"].waitForExistence(timeout: 10))
+        waitUntilStill(app.staticTexts["Dumbbell Squat"].firstMatch)
+    }
+
+    /// Taps can be lost while a sheet is closing or a list is sliding open.
+    @MainActor
+    private func waitUntilStill(_ element: XCUIElement) {
+        var last = CGRect.null
+        for _ in 0..<20 {
+            let frame = element.frame
+            if element.isHittable && frame == last { return }
+            last = frame
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTFail("\(element) kept moving or stayed covered")
     }
 
     @MainActor
