@@ -113,6 +113,7 @@ final class CoachViewModel {
         guard !Task.isCancelled else { return }
         // Cards made before an error are still correct, because the app's own code checks them.
         let cards = toolbox.takeCards()
+        if cards.isEmpty, let problem = toolbox.logProblem { answer = problem }
         // The AI tends to claim it already saved things, even when told not to.
         if cards.contains(where: \.needsConfirming) { answer = Self.confirmText }
         messages.append(CoachMessage(sender: .coach, text: answer, cards: cards))

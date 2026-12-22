@@ -70,6 +70,39 @@ final class CoachViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.isThinking)
     }
 
+    func testAsksForMissingRepsWhateverTheAISays() async throws {
+        _ = try repository.startWorkout(fromSaved: nil, at: .now)
+        model.onRespond = { [toolbox] _ in
+            _ = try? toolbox!.proposeSet(exercise: "Leg Press", weight: 100, unit: .kg, reps: 8)
+            return "Great, I logged it!"
+        }
+        await send("I just did leg press at 100")
+        let question = try XCTUnwrap(viewModel.messages.last)
+        XCTAssertTrue(question.text.hasPrefix("How many reps"), question.text)
+        XCTAssertTrue(question.cards.isEmpty)
+
+        // Answering it is enough to get the card.
+        await send("8")
+        XCTAssertEqual(viewModel.messages.last?.cards.count, 1)
+        XCTAssertEqual(viewModel.messages.last?.text, CoachViewModel.confirmText)
+    }
+
+    func testAsksForMissingWeightOrAWorkout() async throws {
+        model.onRespond = { [toolbox] _ in
+            _ = try? toolbox!.proposeSet(exercise: "Leg Press", weight: 100, unit: .kg, reps: 8)
+            return "Great, I logged it!"
+        }
+        await send("I did 8 on leg press")
+        XCTAssertEqual(viewModel.messages.last?.text.contains("Start a workout"), true)
+        _ = try repository.startWorkout(fromSaved: nil, at: .now)
+        await send("I did 8 on leg press")
+        XCTAssertEqual(viewModel.messages.last?.text.hasPrefix("What weight"), true)
+        // An old problem doesn't replace the next answer.
+        model.onRespond = { _ in "You're welcome" }
+        await send("Thanks")
+        XCTAssertEqual(viewModel.messages.last?.text, "You're welcome")
+    }
+
     func testTheAICannotClaimACardIsAlreadySaved() async throws {
         _ = try repository.startWorkout(fromSaved: nil, at: .now)
         model.onRespond = { [toolbox] _ in

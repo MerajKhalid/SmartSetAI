@@ -105,6 +105,12 @@ final class EvalScorerTests: XCTestCase {
         )
     }
 
+    func testAsking() throws {
+        let rule = #""asksFor": "reps""#
+        XCTAssertEqual(try problems(rule, reply: "How many reps?"), [])
+        XCTAssertEqual(try problems(rule, reply: "You did 60 reps.").count, 1)
+    }
+
     func testPlan() throws {
         let rule = """
             "plan": {"includes": ["Pushups"], "excludes": ["Dips"], "minExercises": 2, \

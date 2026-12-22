@@ -257,6 +257,20 @@ final class CoachToolboxTests: XCTestCase {
         XCTAssertNoThrow(try toolbox.propose(workout))
     }
 
+    func testStillAsksForRepsWhenTheAIKeepsTrying() async throws {
+        _ = try repository.startWorkout(fromSaved: nil, at: day2)
+        toolbox.startReply(to: "I did leg press at 100")
+        let tool = LogSetTool(toolbox: toolbox)
+        for _ in 0...CoachToolbox.maxToolCalls {
+            _ = try await tool.call(
+                arguments: .init(exercise: "Leg Press", weight: 100, unit: "lb", reps: 9)
+            )
+        }
+        XCTAssertEqual(toolbox.logProblem?.hasPrefix("How many reps"), true)
+        toolbox.clearCards()
+        XCTAssertNil(toolbox.logProblem)
+    }
+
     func testStopsTheAIFromGoingInCircles() async throws {
         let tool = RecoveryTool(toolbox: toolbox)
         for _ in 0..<CoachToolbox.maxToolCalls {

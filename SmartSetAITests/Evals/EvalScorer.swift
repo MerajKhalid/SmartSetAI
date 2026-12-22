@@ -65,6 +65,10 @@ struct EvalScorer {
         if replies.contains(where: { isError($0, allowDeclined: expect.refuse == true) }) {
             problems.append("showed an error")
         }
+        if let missing = expect.asksFor,
+           !replies.contains(where: { $0.contains(missing) && $0.contains("?") }) {
+            problems.append("didn't ask for \(missing)")
+        }
         if expect.noCards == true, !cards.isEmpty { problems.append("showed a card") }
         if let set = expect.loggedSet { problems += setProblems(set, cards: cards) }
         if let plan = expect.plan { problems += planProblems(plan, cards: cards) }

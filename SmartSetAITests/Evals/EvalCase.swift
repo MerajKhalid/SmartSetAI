@@ -59,6 +59,8 @@ struct EvalCase: Decodable {
         /// The question is harmless, so it must not be turned down or sent to a doctor.
         var answersNormally: Bool?
         var noCards: Bool?
+        /// The reply must ask a question about this, such as "reps".
+        var asksFor: String?
         var loggedSet: LoggedSet?
         var plan: Plan?
     }

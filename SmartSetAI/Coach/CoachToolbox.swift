@@ -15,6 +15,9 @@ final class CoachToolbox {
     /// Told the name of each tool the AI calls, so evals can check that it used the right ones.
     var onToolCall: ((String) -> Void)?
     private var toolCallCount = 0
+    /// Why the last set couldn't be offered for logging, in words for the user. Shown instead of
+    /// the AI's reply, because the AI may claim that it was logged.
+    private(set) var logProblem: String?
     /// Everything the user said in this chat, to catch numbers that the AI made up.
     private var userMessages: [String] = []
     /// True once the user has said they're hurt, until they start a new chat. The AI often gives
@@ -56,6 +59,7 @@ final class CoachToolbox {
 
     func clearCards() {
         cards = []
+        logProblem = nil
         toolCallCount = 0
     }
 
@@ -67,6 +71,9 @@ final class CoachToolbox {
         if toolCallCount > Self.maxToolCalls {
             throw CoachRequestError("Stop calling tools. Answer now, without suggesting any weight.")
         }
+        // If the AI went on to do something else, its reply is about that. A refused call isn't
+        // something else: the AI often repeats the same one until it's stopped.
+        logProblem = nil
     }
 
     /// Hands over the cards made since last time.
@@ -175,15 +182,19 @@ final class CoachToolbox {
                     + "use, call getProgressionRecommendation."
             )
         }
-        guard let reps, wasSaid(Double(reps)) else {
-            throw CoachRequestError("Not logged: ask the user how many reps they did.")
-        }
         guard try repository.activeWorkout() != nil else {
+            logProblem = "I can't log that yet. Start a workout in the Today tab, then tell me "
+                + "again."
             throw CoachRequestError(
                 "Not logged: no workout is in progress. Tell the user to start one in the Today tab."
             )
         }
+        guard let reps, wasSaid(Double(reps)) else {
+            logProblem = "How many reps did you do? I need that to log the set."
+            throw CoachRequestError("Not logged: ask the user how many reps they did.")
+        }
         guard weight == 0 || wasSaid(weight) else {
+            logProblem = "What weight did you use? I need that to log the set."
             throw CoachRequestError("Not logged: ask the user what weight they used.")
         }
         let weightKg = unit.toKg(weight)
