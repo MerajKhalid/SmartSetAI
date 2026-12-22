@@ -10,7 +10,11 @@ struct WorkoutView: View {
     @FocusState private var isTyping: Bool
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
     @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
+    @AppStorage(RepRange.suggestionsKey) private var suggests = true
+    @AppStorage(RepRange.storageKey) private var savedRange = RepRange.standard
     @Environment(\.dismiss) private var dismiss
+
+    private var repRange: RepRange? { suggests ? savedRange : nil }
 
     init(repository: any WorkoutRepository, workout: WorkoutLink) {
         _viewModel = State(
@@ -64,8 +68,9 @@ struct WorkoutView: View {
             Text("Its sets will be deleted too. This can't be undone.")
         }
         .errorAlert($viewModel.errorMessage)
-        .onAppear { viewModel.load(unit: unit) }
-        .onChange(of: unit) { viewModel.load(unit: unit) }
+        .onAppear { viewModel.load(unit: unit, repRange: repRange) }
+        .onChange(of: unit) { viewModel.load(unit: unit, repRange: repRange) }
+        .onChange(of: repRange) { viewModel.load(unit: unit, repRange: repRange) }
         .onChange(of: viewModel.isGone) { _, isGone in
             if isGone { dismiss() }
         }
@@ -102,6 +107,9 @@ struct WorkoutView: View {
             .swipeActions(allowsFullSwipe: false) {
                 Button("Remove", role: .destructive) { viewModel.removeEntry(id: entry.id) }
             }
+            if let recommendation = entry.recommendation {
+                suggestionRow(recommendation, for: entry)
+            }
             if let missing = viewModel.missingEquipment(for: entry, available: available) {
                 NeedsEquipmentLabel(equipment: missing)
             }
@@ -134,6 +142,30 @@ struct WorkoutView: View {
             .buttonStyle(.borderless)
         }
         .listRowSeparator(.hidden)
+    }
+
+    private func suggestionRow(
+        _ recommendation: Recommendation, for entry: WorkoutEntry
+    ) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                if let title = recommendation.title(unit: viewModel.unit) {
+                    Text(title).font(.subheadline.bold())
+                }
+                Text(recommendation.reasonText(unit: viewModel.unit))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if viewModel.canUseRecommendation(for: entry) {
+                Button("Use") {
+                    isTyping = false
+                    viewModel.useRecommendation(forEntry: entry.id)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Use suggestion, \(entry.exercise.name)")
+            }
+        }
     }
 
     @ToolbarContentBuilder

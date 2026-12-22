@@ -21,6 +21,8 @@ struct WorkoutEntry: Identifiable, Equatable {
     let exercise: ExerciseLink
     /// What was lifted the last time this exercise was done.
     let lastTime: [SetRow]
+    /// What to do this time. Nil when suggestions are off or the workout is over.
+    let recommendation: Recommendation?
     var sets: [SetDraft]
 }
 
@@ -33,6 +35,8 @@ final class WorkoutViewModel {
     /// True once the workout no longer exists, so its screen should close.
     private(set) var isGone = false
     private(set) var unit = WeightUnit.kg
+    /// Nil when suggestions are turned off.
+    @ObservationIgnored private var repRange: RepRange?
     var errorMessage: String?
 
     @ObservationIgnored private let repository: any WorkoutRepository
@@ -64,8 +68,10 @@ final class WorkoutViewModel {
         entries.flatMap(\.sets).filter { !$0.isCompleted }.count
     }
 
-    func load(unit: WeightUnit) {
+    /// - Parameter repRange: The reps to aim for, or nil to show no suggestions.
+    func load(unit: WeightUnit, repRange: RepRange? = nil) {
         self.unit = unit
+        self.repRange = repRange
         reload()
     }
 
@@ -144,6 +150,43 @@ final class WorkoutViewModel {
         }
     }
 
+    // MARK: - Suggestions
+
+    /// False once every set the suggestion applies to already has its numbers.
+    func canUseRecommendation(for entry: WorkoutEntry) -> Bool {
+        !setsToFill(in: entry).isEmpty
+    }
+
+    func useRecommendation(forEntry id: PersistentIdentifier) {
+        guard let entry = entries.first(where: { $0.id == id }),
+              let recommendation = entry.recommendation, let weightKg = recommendation.weightKg
+        else { return }
+        for set in setsToFill(in: entry) {
+            edit(set.id) {
+                $0.weightKg = weightKg
+                $0.weightText = unit.editableText(kg: weightKg, locale: locale)
+                $0.reps = recommendation.reps
+                $0.repsText = repsText(recommendation.reps)
+            }
+        }
+    }
+
+    /// Leaves out finished sets, and sets lighter than last time's heaviest, which are warm-ups.
+    private func setsToFill(in entry: WorkoutEntry) -> [SetDraft] {
+        guard let recommendation = entry.recommendation, let weightKg = recommendation.weightKg
+        else { return [] }
+        // Allows for tiny differences from converting between pounds and kilograms.
+        let tolerance = 0.01
+        return entry.sets.filter { set in
+            guard !set.isCompleted else { return false }
+            // Body weight sets start at 0 rather than empty, so no reps also means blank.
+            guard let current = set.weightKg, current > 0 || set.reps != nil else { return true }
+            let isWarmUp = current < (recommendation.previousWeightKg ?? 0) - tolerance
+            let isFilled = abs(current - weightKg) < tolerance && set.reps == recommendation.reps
+            return !isWarmUp && !isFilled
+        }
+    }
+
     // MARK: - Helpers
 
     /// Changes a row and saves it. A completed set with invalid text (such as while retyping
@@ -196,6 +239,9 @@ final class WorkoutViewModel {
                     id: entry.persistentModelID,
                     exercise: ExerciseLink(id: exercise.persistentModelID, name: exercise.name),
                     lastTime: try repository.previousSets(for: entry).map { SetRow($0) },
+                    recommendation: try recommendation(
+                        for: entry, in: workout, usesBodyWeight: usesBodyWeight
+                    ),
                     sets: entry.sortedSets.map { draft($0, usesBodyWeight: usesBodyWeight) }
                 )
             }
@@ -207,6 +253,21 @@ final class WorkoutViewModel {
         }
     }
 
+    private func recommendation(
+        for entry: WorkoutExercise, in workout: WorkoutSession, usesBodyWeight: Bool
+    ) throws -> Recommendation? {
+        guard let repRange, workout.isActive else { return nil }
+        let history = try repository.history(for: entry)
+        // "Pick a weight" makes no sense for push-ups.
+        if usesBodyWeight && history.workouts.isEmpty { return nil }
+        return ProgressionEngine(range: repRange, unit: unit)
+            .recommend(from: history, on: workout.date)
+    }
+
+    private func repsText(_ reps: Int) -> String {
+        reps.formatted(.number.grouping(.never).locale(locale))
+    }
+
     private func draft(_ set: ExerciseSet, usesBodyWeight: Bool) -> SetDraft {
         // A new set is stored as 0 × 0 but its weight should look empty, except for body weight
         // exercises, where 0 is right and only the reps need typing.
@@ -214,7 +275,7 @@ final class WorkoutViewModel {
         return SetDraft(
             id: set.persistentModelID,
             weightText: isBlank ? "" : unit.editableText(kg: set.weightKg, locale: locale),
-            repsText: set.reps == 0 ? "" : set.reps.formatted(.number.grouping(.never).locale(locale)),
+            repsText: set.reps == 0 ? "" : repsText(set.reps),
             weightKg: isBlank ? nil : set.weightKg,
             reps: set.reps == 0 ? nil : set.reps,
             isCompleted: set.isCompleted
