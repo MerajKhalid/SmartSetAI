@@ -61,7 +61,10 @@ struct SavedWorkoutEditorView: View {
                 }
             }
             .sheet(isPresented: $isAddingExercise) {
-                AddExerciseView(exerciseNames: viewModel.exerciseNames) {
+                AddExerciseView(
+                    savedNames: viewModel.exerciseNames,
+                    alreadyAdded: viewModel.exercises.map(\.name)
+                ) {
                     viewModel.addExercise(named: $0)
                 }
             }

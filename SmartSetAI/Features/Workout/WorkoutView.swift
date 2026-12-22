@@ -28,7 +28,10 @@ struct WorkoutView: View {
         .navigationTitle(viewModel.summary?.name ?? "")
         .toolbar { toolbar }
         .sheet(isPresented: $isAddingExercise) {
-            AddExerciseView(exerciseNames: viewModel.exerciseNames) {
+            AddExerciseView(
+                savedNames: viewModel.exerciseNames,
+                alreadyAdded: viewModel.entries.map(\.exercise.name)
+            ) {
                 viewModel.addExercise(named: $0)
             }
         }
