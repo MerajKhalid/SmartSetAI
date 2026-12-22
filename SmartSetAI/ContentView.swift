@@ -1,24 +1,9 @@
-//
-//  ContentView.swift
-//  SmartSetAI
-//
-//  Created by Meraj Khalid on 12/21/26.
-//
-
 import SwiftUI
 
 struct ContentView: View {
-    var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
-    }
-}
+    let repository: any WorkoutRepository
 
-#Preview {
-    ContentView()
+    var body: some View {
+        TodayView(repository: repository)
+    }
 }
