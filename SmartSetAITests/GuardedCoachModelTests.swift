@@ -18,7 +18,13 @@ private final class RecordingModel: CoachModel {
 @MainActor
 final class GuardedCoachModelTests: XCTestCase {
     private let inner = RecordingModel()
-    private lazy var guarded = GuardedCoachModel(inner)
+    private var toolbox: CoachToolbox!
+    private var guarded: GuardedCoachModel!
+
+    override func setUp() async throws {
+        toolbox = CoachToolbox(repository: try FakeWorkoutRepository())
+        guarded = GuardedCoachModel(inner, toolbox: toolbox)
+    }
 
     func testUnsafeMessagesNeverReachTheAI() async throws {
         let pain = try await guarded.respond(to: "My ankle is swollen")
@@ -44,7 +50,10 @@ final class GuardedCoachModelTests: XCTestCase {
         XCTAssertTrue(message.contains("My ankle is swollen"), message)
         XCTAssertTrue(message.hasSuffix("OK, what weight then?"), message)
 
+        XCTAssertTrue(toolbox.isUserHurt)
+
         guarded.startOver()
+        XCTAssertFalse(toolbox.isUserHurt)
         XCTAssertEqual(inner.startOverCount, 1)
         _ = try await guarded.respond(to: "Hello")
         XCTAssertEqual(inner.received.last, "Hello")

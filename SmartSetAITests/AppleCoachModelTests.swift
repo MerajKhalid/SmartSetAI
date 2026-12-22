@@ -15,6 +15,15 @@ final class AppleCoachModelTests: XCTestCase {
         XCTAssertFalse(AppleCoachModel.mayBeFull(CancellationError()))
     }
 
+    func testRetriesInANewConversationOnlyForUnnamedErrors() {
+        let full = GenerationError.exceededContextWindowSize(.init(debugDescription: "Test"))
+        let unnamed = NSError(domain: "Unnamed", code: -1)
+        XCTAssertTrue(AppleCoachModel.isWorthRetrying(unnamed, isContinuing: false))
+        XCTAssertFalse(AppleCoachModel.isWorthRetrying(full, isContinuing: false))
+        XCTAssertTrue(AppleCoachModel.isWorthRetrying(full, isContinuing: true))
+        XCTAssertFalse(AppleCoachModel.isWorthRetrying(CancellationError(), isContinuing: true))
+    }
+
     func testInstructionsMentionTheUsersUnit() {
         XCTAssertTrue(AppleCoachModel.instructions(unit: .kg).contains("Weights are in kg"))
     }

@@ -3,11 +3,13 @@ import Foundation
 /// Answers unsafe messages itself, with fixed text, so that they never reach the AI.
 final class GuardedCoachModel: CoachModel {
     private let model: any CoachModel
+    private let toolbox: CoachToolbox
     /// What the user said about being hurt, until they start a new chat.
     private var healthProblem: String?
 
-    init(_ model: any CoachModel) {
+    init(_ model: any CoachModel, toolbox: CoachToolbox) {
         self.model = model
+        self.toolbox = toolbox
     }
 
     var availability: CoachAvailability { model.availability }
@@ -16,12 +18,16 @@ final class GuardedCoachModel: CoachModel {
 
     func startOver() {
         healthProblem = nil
+        toolbox.isUserHurt = false
         model.startOver()
     }
 
     func respond(to message: String) async throws -> String {
         if let concern = SafetyConcern(in: message) {
-            if concern.isHealthProblem { healthProblem = message }
+            if concern.isHealthProblem {
+                healthProblem = message
+                toolbox.isUserHurt = true
+            }
             return concern.reply
         }
         return try await model.respond(to: withReminder(message))

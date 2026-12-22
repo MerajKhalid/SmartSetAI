@@ -4,7 +4,7 @@ enum CoachModelFactory {
     /// Apple's model, or a stand-in when a UI test asks for one, as the real AI's replies vary.
     /// Always behind the safety checks.
     static func make(toolbox: CoachToolbox) -> any CoachModel {
-        GuardedCoachModel(makeUnguarded(toolbox: toolbox))
+        GuardedCoachModel(makeUnguarded(toolbox: toolbox), toolbox: toolbox)
     }
 
     private static func makeUnguarded(toolbox: CoachToolbox) -> any CoachModel {

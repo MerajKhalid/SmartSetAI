@@ -22,6 +22,7 @@ extension CoachToolbox {
         try Task.checkCancellation()
         onToolCall?(tool)
         do {
+            try countToolCall()
             return try action(self)
         } catch let error as CoachRequestError {
             return error.localizedDescription
@@ -87,8 +88,8 @@ nonisolated struct LogSetTool: Tool {
         var weight: Double
         @Guide(description: "Unit of the weight", .anyOf(["lb", "kg"]))
         var unit: String
-        @Guide(description: "Reps done")
-        var reps: Int
+        @Guide(description: "Reps done. Leave out if the user didn't say how many.")
+        var reps: Int?
     }
 
     @concurrent func call(arguments: Arguments) async throws -> String {

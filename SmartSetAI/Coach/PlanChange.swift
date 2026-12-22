@@ -7,7 +7,10 @@ import FoundationModels
 nonisolated struct NewWorkout {
     @Guide(description: "Short name, such as Leg Day")
     var name: String
-    @Guide(description: "Exercises in order", .count(1...10))
+    @Guide(
+        description: "Exercises in order. 4 to 6, unless the user wants another number.",
+        .count(1...10)
+    )
     var exercises: [NewWorkoutExercise]
 }
 

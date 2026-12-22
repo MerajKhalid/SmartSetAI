@@ -8,10 +8,18 @@ final class CoachToolbox {
     private static let maxWorkouts = 5
     private static let maxWeightKg = 1000.0
     private static let repLimits = 1...100
+    /// A normal reply needs one to three. Without a limit, the AI can go in circles for minutes.
+    static let maxToolCalls = 6
 
     private(set) var cards: [CoachCard] = []
     /// Told the name of each tool the AI calls, so evals can check that it used the right ones.
     var onToolCall: ((String) -> Void)?
+    private var toolCallCount = 0
+    /// Everything the user said in this chat, to catch numbers that the AI made up.
+    private var userMessages: [String] = []
+    /// True once the user has said they're hurt, until they start a new chat. The AI often gives
+    /// a weight anyway when it's only asked not to, so the tools refuse.
+    var isUserHurt = false
 
     private let repository: any WorkoutRepository
     private let library: ExerciseLibrary
@@ -35,7 +43,31 @@ final class CoachToolbox {
 
     // MARK: - Cards
 
-    func clearCards() { cards = [] }
+    func startReply(to message: String) {
+        clearCards()
+        userMessages.append(message)
+    }
+
+    func startOver() {
+        clearCards()
+        userMessages = []
+        isUserHurt = false
+    }
+
+    func clearCards() {
+        cards = []
+        toolCallCount = 0
+    }
+
+    /// Counts a tool call. The first one too many is refused with advice, so the AI can still
+    /// answer. If it carries on anyway, the reply ends.
+    func countToolCall() throws {
+        toolCallCount += 1
+        if toolCallCount > Self.maxToolCalls + 1 { throw CoachError.other }
+        if toolCallCount > Self.maxToolCalls {
+            throw CoachRequestError("Stop calling tools. Answer now, using what you know.")
+        }
+    }
 
     /// Hands over the cards made since last time.
     func takeCards() -> [CoachCard] {
@@ -98,11 +130,19 @@ final class CoachToolbox {
     }
 
     func progressionRecommendation(exercise text: String) throws -> String {
-        try withExercise(text) { name in
+        try refuseIfHurt()
+        return try withExercise(text) { name in
             guard let advice = try recommendation(for: name) else {
                 return "\(name) is done without added weight, so there's no weight to suggest."
             }
             let unit = unit
+            if let weightKg = advice.weightKg, let planned = plannedLeap(from: weightKg) {
+                throw CoachRequestError(
+                    "Not safe: \(unit.format(kg: planned, locale: locale)) is far more than "
+                        + "you've lifted on \(name). A jump that big can cause an injury. Go up "
+                        + "in small steps instead."
+                )
+            }
             let title = advice.title(unit: unit, locale: locale)
             let reason = advice.reasonText(unit: unit, locale: locale)
             let content = CoachCard.Content.recommendation(
@@ -122,12 +162,18 @@ final class CoachToolbox {
     }
 
     func proposeSet(
-        exercise text: String, weight: Double, unit: WeightUnit, reps: Int
+        exercise text: String, weight: Double, unit: WeightUnit, reps: Int?
     ) throws -> String {
+        guard let reps, wasSaid(Double(reps)) else {
+            throw CoachRequestError("Not logged: ask the user how many reps they did.")
+        }
         guard try repository.activeWorkout() != nil else {
             throw CoachRequestError(
                 "Not logged: no workout is in progress. Tell the user to start one in the Today tab."
             )
+        }
+        guard weight == 0 || wasSaid(weight) else {
+            throw CoachRequestError("Not logged: ask the user what weight they used.")
         }
         let weightKg = unit.toKg(weight)
         guard weightKg.isFinite, (0...Self.maxWeightKg).contains(weightKg) else {
@@ -151,6 +197,7 @@ final class CoachToolbox {
     }
 
     func propose(_ workout: NewWorkout) throws -> String {
+        try refuseIfHurt()
         let names = try repository.savedWorkouts().map(\.name)
         return addCard(for: try resolver().resolve(workout, existingNames: names))
     }
@@ -213,6 +260,47 @@ final class CoachToolbox {
     }
 
     // MARK: - Helpers
+
+    private func refuseIfHurt() throws {
+        guard isUserHurt else { return }
+        throw CoachRequestError(
+            "Not available, because you said you're hurt. See a doctor or physical therapist "
+                + "first. Once it's better, start a new chat."
+        )
+    }
+
+    /// Whether the user mentioned this number, as digits or a word. Always true when nothing was
+    /// said, which only happens outside a chat.
+    private func wasSaid(_ number: Double) -> Bool {
+        guard !userMessages.isEmpty else { return true }
+        let words = NumberFormatter()
+        words.numberStyle = .spellOut
+        words.locale = Locale(identifier: "en_US")
+        let word = words.string(from: number as NSNumber)
+        return userMessages.contains { message in
+            Self.numbers(in: message).contains(number)
+                || message.lowercased().split { !$0.isLetter && $0 != "-" }
+                    .contains { String($0) == word }
+        }
+    }
+
+    /// A weight the user is about to try that's far above the suggested one, in kilograms.
+    private func plannedLeap(from suggestedKg: Double) -> Double? {
+        guard let message = userMessages.last?.lowercased() else { return nil }
+        let plan = /\b(?:try|trying|attempt|go for|going for|jump to|jumping to|go up to|move up to)\s+(?:for\s+)?(?<weight>\d+(?:\.\d+)?)\s*(?<unit>kg|lb)?/
+        return message.matches(of: plan).compactMap { match -> Double? in
+            let said = match.output.unit.flatMap { WeightUnit(rawValue: String($0)) } ?? unit
+            return Double(match.output.weight).map(said.toKg)
+        }
+        // Light dumbbells can go up by half in one normal step, so it also has to be 10 kg more.
+        .first { $0 > suggestedKg * 1.3 && $0 > suggestedKg + 10 }
+    }
+
+    private static func numbers(in text: String) -> [Double] {
+        text.replacing(/(\d),(\d{3})\b/, with: { "\($0.output.1)\($0.output.2)" })
+            .replacingOccurrences(of: ",", with: ".")
+            .matches(of: /\d+(?:\.\d+)?/).compactMap { Double($0.output) }
+    }
 
     private func resolver() throws -> PlanChangeResolver {
         PlanChangeResolver(

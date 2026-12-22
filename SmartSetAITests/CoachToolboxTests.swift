@@ -202,6 +202,78 @@ final class CoachToolboxTests: XCTestCase {
         } catch { XCTAssertTrue(error is FakeError) }
     }
 
+    func testAsksForMissingReps() async throws {
+        _ = try repository.startWorkout(fromSaved: nil, at: day2)
+        let text = try await LogSetTool(toolbox: toolbox).call(
+            arguments: .init(exercise: "Leg Press", weight: 100, unit: "lb", reps: nil)
+        )
+        XCTAssertTrue(text.contains("how many reps"), text)
+        XCTAssertTrue(toolbox.cards.isEmpty)
+    }
+
+    func testRefusesNumbersTheAIMadeUp() throws {
+        _ = try repository.startWorkout(fromSaved: nil, at: day2)
+        func propose(_ weight: Double, _ reps: Int) throws {
+            _ = try toolbox.proposeSet(exercise: "Leg Press", weight: weight, unit: .lb, reps: reps)
+        }
+        toolbox.startReply(to: "I did leg press at 1,000")
+        XCTAssertThrowsError(try propose(1000, 8))
+        // The answer can come in a later message, and as a word.
+        toolbox.startReply(to: "Eight reps")
+        XCTAssertNoThrow(try propose(1000, 8))
+        XCTAssertThrowsError(try propose(900, 8))
+        XCTAssertNoThrow(try propose(0, 8))
+        toolbox.startOver()
+        toolbox.startReply(to: "Log it")
+        XCTAssertThrowsError(try propose(1000, 8))
+    }
+
+    func testRefusesAHugeJumpInWeight() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(kg(100), 8)])])
+        toolbox.startReply(to: "I'm going to try 200 on bench")
+        XCTAssertThrowsError(try toolbox.progressionRecommendation(exercise: "bench")) {
+            XCTAssertTrue($0.localizedDescription.contains("200 lb"), $0.localizedDescription)
+        }
+        XCTAssertTrue(toolbox.cards.isEmpty)
+        // A small step is fine, and so is a big number about something else.
+        for message in ["Can I try 105 on bench?", "I squat 225. What should I bench?"] {
+            toolbox.startReply(to: message)
+            XCTAssertNoThrow(try toolbox.progressionRecommendation(exercise: "bench"), message)
+        }
+    }
+
+    func testGivesNoWeightsOrPlansOnceTheUserIsHurt() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(kg(100), 8)])])
+        let workout = NewWorkout(name: "Legs", exercises: [.init(name: "Barbell Squat", sets: 3)])
+        toolbox.isUserHurt = true
+        XCTAssertThrowsError(try toolbox.progressionRecommendation(exercise: "bench"))
+        XCTAssertThrowsError(try toolbox.propose(workout))
+        XCTAssertTrue(toolbox.cards.isEmpty)
+        toolbox.startOver()
+        XCTAssertNoThrow(try toolbox.progressionRecommendation(exercise: "bench"))
+        XCTAssertNoThrow(try toolbox.propose(workout))
+    }
+
+    func testStopsTheAIFromGoingInCircles() async throws {
+        let tool = RecoveryTool(toolbox: toolbox)
+        for _ in 0..<CoachToolbox.maxToolCalls {
+            let text = try await tool.call(arguments: .init())
+            XCTAssertEqual(text, toolbox.recoveryStatus())
+        }
+        // First it's told to stop, and then the reply ends.
+        let warning = try await tool.call(arguments: .init())
+        XCTAssertTrue(warning.contains("Stop calling tools"), warning)
+        do {
+            _ = try await tool.call(arguments: .init())
+            XCTFail("Should have failed")
+        } catch { XCTAssertTrue(error is CoachError) }
+
+        // The next message starts again from zero.
+        toolbox.clearCards()
+        let text = try await tool.call(arguments: .init())
+        XCTAssertEqual(text, toolbox.recoveryStatus())
+    }
+
     func testToolNames() {
         XCTAssertEqual(toolbox.tools.map(\.name), [
             "getWorkoutHistory", "getProgressionRecommendation", "getRecoveryStatus", "logSet",

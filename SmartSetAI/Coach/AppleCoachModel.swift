@@ -28,7 +28,10 @@ final class AppleCoachModel: CoachModel {
         """
         You are a friendly strength training coach in a workout app. Answer in one to three short \
         sentences, without lists or markdown.
-        - For any question about what weight to use, call getProgressionRecommendation. Say both \
+        - For general fitness questions that aren't about the user's own training, just answer. \
+        Don't call tools.
+        - For any question about what weight to use, also after a break or for a deload week, call \
+        getProgressionRecommendation. Say both \
         the weight and the reason. Never make up a weight, and never say how many reps to do.
         - For questions about past workouts, call getWorkoutHistory. Never make up numbers.
         - When the user says they did a set, call logSet. If the exercise, weight or reps is \
@@ -37,6 +40,7 @@ final class AppleCoachModel: CoachModel {
         then changeWorkout.
         - You can't save anything yourself. After logSet, createWorkout or changeWorkout, ask the \
         user to check the card and tap its button. Never say it was logged, created or updated.
+        - If the user plans to lift much more than last time, say it isn't safe.
         - If the user mentions pain or an injury, tell them to stop and see a doctor or physical \
         therapist, and don't suggest exercises or weights.
         """
@@ -58,9 +62,9 @@ final class AppleCoachModel: CoachModel {
             let answer: String
             do {
                 answer = try await ask(message)
-            } catch where isContinuing && Self.mayBeFull(error) {
+            } catch where Self.isWorthRetrying(error, isContinuing: isContinuing) {
                 try Task.checkCancellation()
-                // The conversation is full. Starts a new one that knows only the last exchange.
+                // Starts a new conversation that knows only the last exchange, if any.
                 session = nil
                 toolbox.clearCards()
                 answer = try await ask(withLastExchange(message))
@@ -108,6 +112,12 @@ final class AppleCoachModel: CoachModel {
         if case LanguageModelSession.GenerationError.exceededContextWindowSize = error { return true }
         return !(error is LanguageModelSession.GenerationError)
             && !(error is LanguageModelSession.ToolCallError) && !(error is CancellationError)
+    }
+
+    /// Unnamed errors also happen at random, so they're worth one more try even in a new
+    /// conversation. If a new one is truly full, the message itself is too long.
+    static func isWorthRetrying(_ error: Error, isContinuing: Bool) -> Bool {
+        mayBeFull(error) && (isContinuing || !(error is LanguageModelSession.GenerationError))
     }
 
     private static func friendly(_ error: Error) -> Error {

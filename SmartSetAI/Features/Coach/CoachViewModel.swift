@@ -58,7 +58,7 @@ final class CoachViewModel {
         draft = ""
         messages.append(CoachMessage(sender: .user, text: text))
         isThinking = true
-        toolbox.clearCards()
+        toolbox.startReply(to: text)
         let task = Task { await getReply(to: text) }
         reply = task
         return task
@@ -74,7 +74,7 @@ final class CoachViewModel {
         reply?.cancel()
         reply = nil
         model.startOver()
-        toolbox.clearCards()
+        toolbox.startOver()
         messages = []
         isThinking = false
     }
