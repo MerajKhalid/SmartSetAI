@@ -1,5 +1,12 @@
 import Foundation
 
+/// What to offer for an exercise in a workout that needs missing equipment.
+struct SwapSuggestion: Equatable {
+    let missing: Equipment
+    /// Names of substitutes, best first. Empty if nothing fits.
+    let options: [String]
+}
+
 /// The built-in, read-only list of exercises.
 final class ExerciseLibrary {
     /// Loaded once, the first time it's used.
@@ -74,6 +81,19 @@ final class ExerciseLibrary {
             .sorted { $0.1.lexicographicallyPrecedes($1.1, by: >) }
             .prefix(Self.maxSubstitutes)
             .map(\.0)
+    }
+
+    /// Nil if the exercise can be done, or isn't in the library.
+    func swapSuggestion(
+        for name: String, available: AvailableEquipment, excluding: [String]
+    ) -> SwapSuggestion? {
+        guard let exercise = exercise(named: name), !available[exercise.equipment]
+        else { return nil }
+        return SwapSuggestion(
+            missing: exercise.equipment,
+            options: substitutes(for: exercise, available: available, excluding: excluding)
+                .map(\.name)
+        )
     }
 
     // MARK: - Helpers

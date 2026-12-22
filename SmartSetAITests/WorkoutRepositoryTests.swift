@@ -246,4 +246,52 @@ final class WorkoutRepositoryTests: XCTestCase {
         )
         XCTAssertTrue(try repository.workouts().isEmpty)
     }
+
+    // MARK: Swapping an exercise
+
+    func testReplacingKeepsThePlaceAndSetCountAndFillsInLastWeights() throws {
+        try repository.logWorkout(at: day1, [("Dumbbell Press", [(20, 10), (22, 8)])])
+        let saved = try repository.createSaved("Push", [("Bench", 3), ("Dips", 2)])
+        let id = try repository.startWorkout(fromSaved: saved, at: day2)
+
+        try repository.replaceExercise(
+            inEntry: entries(id)[0].persistentModelID, with: "Dumbbell Press"
+        )
+
+        XCTAssertEqual(try names(id), ["Dumbbell Press", "Dips"])
+        let sets = try entries(id)[0].sortedSets
+        XCTAssertEqual(sets.map(\.weightKg), [20, 22, 22])
+        XCTAssertEqual(sets.map(\.reps), [10, 8, 8])
+        XCTAssertFalse(sets.contains(where: \.isCompleted))
+        XCTAssertEqual(try repository.workout(id: id)?.sets.count, 5)
+        // The plan itself doesn't change.
+        XCTAssertEqual(
+            try repository.savedWorkout(id: saved)?.sortedItems.map { $0.exercise?.name },
+            ["Bench", "Dips"]
+        )
+    }
+
+    func testCannotReplaceAStartedExercise() throws {
+        let id = try repository.startWorkout(fromSaved: nil, at: day1)
+        try repository.addExercise(named: "Bench", toWorkout: id)
+        let entry = try entries(id)[0]
+        try repository.updateSet(
+            id: entry.sortedSets[0].persistentModelID, weightKg: 60, reps: 5, isCompleted: true
+        )
+        XCTAssertThrowsError(
+            try repository.replaceExercise(inEntry: entry.persistentModelID, with: "Dips")
+        )
+        XCTAssertEqual(try names(id), ["Bench"])
+        XCTAssertEqual(try entries(id)[0].sortedSets.map(\.weightKg), [60])
+    }
+
+    func testCannotReplaceWithAnExerciseAlreadyInTheWorkout() throws {
+        let id = try repository.startWorkout(fromSaved: nil, at: day1)
+        try repository.addExercise(named: "Bench", toWorkout: id)
+        try repository.addExercise(named: "Dips", toWorkout: id)
+        XCTAssertThrowsError(try repository.replaceExercise(
+            inEntry: entries(id)[0].persistentModelID, with: "dips"
+        ))
+        XCTAssertEqual(try names(id), ["Bench", "Dips"])
+    }
 }

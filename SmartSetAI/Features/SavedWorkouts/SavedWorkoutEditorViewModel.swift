@@ -15,9 +15,14 @@ final class SavedWorkoutEditorViewModel {
     let isNew: Bool
     @ObservationIgnored private let id: PersistentIdentifier?
     @ObservationIgnored private let repository: any WorkoutRepository
+    @ObservationIgnored private let library: ExerciseLibrary
 
-    init(repository: any WorkoutRepository, editing workout: SavedWorkoutSummary? = nil) {
+    init(
+        repository: any WorkoutRepository, editing workout: SavedWorkoutSummary? = nil,
+        library: ExerciseLibrary = .bundled
+    ) {
         self.repository = repository
+        self.library = library
         id = workout?.id
         isNew = workout == nil
         name = workout?.name ?? ""
@@ -44,6 +49,25 @@ final class SavedWorkoutEditorViewModel {
         }
         guard !trimmed.isEmpty, !isListed else { return }
         exercises.append(PlannedExercise(name: trimmed, setCount: Self.defaultSetCount))
+    }
+
+    /// Set when the exercise needs equipment the user doesn't have.
+    func swapSuggestion(
+        for exercise: PlannedExercise, available: AvailableEquipment
+    ) -> SwapSuggestion? {
+        library.swapSuggestion(
+            for: exercise.name, available: available, excluding: exercises.map(\.name)
+        )
+    }
+
+    /// Keeps the position and number of sets. Does nothing if the new one is already listed.
+    func swapExercise(named name: String, with newName: String) {
+        guard let index = exercises.firstIndex(where: { $0.name == name }),
+              !exercises.contains(where: {
+                  $0.name.compare(newName, options: .caseInsensitive) == .orderedSame
+              })
+        else { return }
+        exercises[index].name = newName
     }
 
     /// Returns true if the workout was saved.

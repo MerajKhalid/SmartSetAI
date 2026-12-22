@@ -3,6 +3,7 @@ import SwiftUI
 struct SavedWorkoutEditorView: View {
     @State private var viewModel: SavedWorkoutEditorViewModel
     @State private var isAddingExercise = false
+    @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
     @Environment(\.dismiss) private var dismiss
     private let onSaved: () -> Void
 
@@ -26,12 +27,21 @@ struct SavedWorkoutEditorView: View {
                 }
                 Section {
                     ForEach($viewModel.exercises, id: \.name) { $exercise in
-                        Stepper(value: $exercise.setCount, in: 1...20) {
-                            VStack(alignment: .leading) {
-                                Text(exercise.name)
-                                Text("^[\(exercise.setCount) set](inflect: true)")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                        VStack(alignment: .leading) {
+                            Stepper(value: $exercise.setCount, in: 1...20) {
+                                VStack(alignment: .leading) {
+                                    Text(exercise.name)
+                                    Text("^[\(exercise.setCount) set](inflect: true)")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            if let suggestion = viewModel.swapSuggestion(
+                                for: exercise, available: available
+                            ) {
+                                SwapRow(exerciseName: exercise.name, suggestion: suggestion) {
+                                    viewModel.swapExercise(named: exercise.name, with: $0)
+                                }
                             }
                         }
                     }

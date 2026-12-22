@@ -36,6 +36,7 @@ final class WorkoutViewModel {
     var errorMessage: String?
 
     @ObservationIgnored private let repository: any WorkoutRepository
+    @ObservationIgnored private let library: ExerciseLibrary
     @ObservationIgnored private let workoutID: PersistentIdentifier
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let locale: Locale
@@ -43,9 +44,10 @@ final class WorkoutViewModel {
 
     init(
         repository: any WorkoutRepository, workout: WorkoutLink,
-        locale: Locale = .current, now: @escaping () -> Date = { .now }
+        library: ExerciseLibrary = .bundled, locale: Locale = .current, now: @escaping () -> Date = { .now }
     ) {
         self.repository = repository
+        self.library = library
         workoutID = workout.id
         self.now = now
         self.locale = locale
@@ -79,6 +81,22 @@ final class WorkoutViewModel {
 
     func addExercise(named name: String) {
         attempt { try repository.addExercise(named: name, toWorkout: workoutID) }
+    }
+
+    /// Set when the exercise needs missing equipment and can still be swapped, which is only
+    /// before any of its sets are done, so finished work can't be lost.
+    func swapSuggestion(
+        for entry: WorkoutEntry, available: AvailableEquipment
+    ) -> SwapSuggestion? {
+        guard isActive, !entry.sets.contains(where: \.isCompleted) else { return nil }
+        return library.swapSuggestion(
+            for: entry.exercise.name, available: available,
+            excluding: entries.map(\.exercise.name)
+        )
+    }
+
+    func swapExercise(inEntry id: PersistentIdentifier, with name: String) {
+        attempt { try repository.replaceExercise(inEntry: id, with: name) }
     }
 
     func removeEntry(id: PersistentIdentifier) {

@@ -90,4 +90,26 @@ final class SavedWorkoutViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.start())
         XCTAssertEqual(viewModel.errorMessage, "Fake failure")
     }
+
+    // MARK: Swapping an exercise
+
+    func testSwapInTheEditorKeepsThePlaceAndSetCount() throws {
+        let editor = SavedWorkoutEditorViewModel(repository: repository)
+        editor.addExercise(named: "Barbell Squat")
+        editor.addExercise(named: "Dips")
+        editor.exercises[0].setCount = 5
+        let suggestion = try XCTUnwrap(editor.swapSuggestion(
+            for: editor.exercises[0], available: AvailableEquipment(missing: [.barbell])
+        ))
+        XCTAssertTrue(suggestion.options.contains("Dumbbell Squat"))
+        XCTAssertNil(editor.swapSuggestion(for: editor.exercises[0], available: .everything))
+
+        editor.swapExercise(named: "Barbell Squat", with: "dips")
+        XCTAssertEqual(editor.exercises.map(\.name), ["Barbell Squat", "Dips"])
+        editor.swapExercise(named: "Barbell Squat", with: "Dumbbell Squat")
+        XCTAssertEqual(editor.exercises, [
+            PlannedExercise(name: "Dumbbell Squat", setCount: 5),
+            PlannedExercise(name: "Dips", setCount: 3),
+        ])
+    }
 }

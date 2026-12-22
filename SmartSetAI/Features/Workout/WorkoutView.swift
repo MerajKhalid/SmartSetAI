@@ -7,6 +7,7 @@ struct WorkoutView: View {
     @State private var isConfirmingDelete = false
     @FocusState private var isTyping: Bool
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
+    @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
     @Environment(\.dismiss) private var dismiss
 
     init(repository: any WorkoutRepository, workout: WorkoutLink) {
@@ -85,6 +86,11 @@ struct WorkoutView: View {
             }
             .swipeActions(allowsFullSwipe: false) {
                 Button("Remove", role: .destructive) { viewModel.removeEntry(id: entry.id) }
+            }
+            if let suggestion = viewModel.swapSuggestion(for: entry, available: available) {
+                SwapRow(exerciseName: entry.exercise.name, suggestion: suggestion) {
+                    viewModel.swapExercise(inEntry: entry.id, with: $0)
+                }
             }
             if !entry.sets.isEmpty {
                 SetHeaderRow(unit: viewModel.unit)

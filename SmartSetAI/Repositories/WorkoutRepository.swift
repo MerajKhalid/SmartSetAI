@@ -43,6 +43,9 @@ protocol WorkoutRepository {
     func exercises() throws -> [Exercise]
     /// Adds an exercise, creating it if it's new. Does nothing if the workout already has it.
     func addExercise(named name: String, toWorkout id: PersistentIdentifier) throws
+    /// Swaps an exercise that hasn't been started for another, in one workout only. Keeps its
+    /// position and number of sets, and fills in the new exercise's last weights and reps.
+    func replaceExercise(inEntry id: PersistentIdentifier, with name: String) throws
     /// Removes an exercise and its sets from one workout.
     func removeEntry(id: PersistentIdentifier) throws
 
@@ -66,6 +69,8 @@ enum WorkoutRepositoryError: LocalizedError {
     case emptyWorkoutName
     case duplicateWorkoutName
     case workoutAlreadyActive
+    case exerciseAlreadyStarted
+    case exerciseAlreadyInWorkout
     case notFound
 
     var errorDescription: String? {
@@ -74,6 +79,8 @@ enum WorkoutRepositoryError: LocalizedError {
         case .emptyWorkoutName: "Please enter a workout name."
         case .duplicateWorkoutName: "You already have a saved workout with this name."
         case .workoutAlreadyActive: "Finish your current workout before starting another."
+        case .exerciseAlreadyStarted: "You've already done a set of this exercise."
+        case .exerciseAlreadyInWorkout: "This workout already has that exercise."
         case .notFound: "This item no longer exists."
         }
     }

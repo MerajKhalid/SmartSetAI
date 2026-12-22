@@ -165,4 +165,41 @@ final class WorkoutViewModelTests: XCTestCase {
         XCTAssertFalse(try firstSet(viewModel).isCompleted)
         XCTAssertFalse(viewModel.finish())
     }
+
+    // MARK: Swapping an exercise
+
+    func testSwapIsOfferedOnlyWhenNeededAndNotStarted() throws {
+        let viewModel = try makeViewModel()
+        let noBarbell = AvailableEquipment(missing: [.barbell])
+        // "Bench" is made up, so nothing is known about its equipment.
+        XCTAssertNil(viewModel.swapSuggestion(for: viewModel.entries[0], available: noBarbell))
+
+        viewModel.addExercise(named: "Barbell Squat")
+        viewModel.addExercise(named: "Dumbbell Squat")
+        XCTAssertNil(viewModel.swapSuggestion(for: viewModel.entries[1], available: .everything))
+        let suggestion = try XCTUnwrap(
+            viewModel.swapSuggestion(for: viewModel.entries[1], available: noBarbell)
+        )
+        XCTAssertEqual(suggestion.missing, .barbell)
+        XCTAssertFalse(suggestion.options.isEmpty)
+        XCTAssertFalse(suggestion.options.contains("Dumbbell Squat"))
+
+        let set = viewModel.entries[1].sets[0].id
+        viewModel.setWeight("100", forSet: set)
+        viewModel.setReps("5", forSet: set)
+        viewModel.toggleCompleted(set: set)
+        XCTAssertNil(viewModel.swapSuggestion(for: viewModel.entries[1], available: noBarbell))
+    }
+
+    func testSwapReplacesTheExerciseOrShowsAnError() throws {
+        let viewModel = try makeViewModel()
+        viewModel.swapExercise(inEntry: viewModel.entries[0].id, with: "Dips")
+        XCTAssertEqual(viewModel.entries.map(\.exercise.name), ["Dips"])
+        XCTAssertNil(viewModel.errorMessage)
+
+        repository.shouldFail = true
+        viewModel.swapExercise(inEntry: viewModel.entries[0].id, with: "Bench")
+        XCTAssertEqual(viewModel.errorMessage, "Fake failure")
+        XCTAssertEqual(viewModel.entries.map(\.exercise.name), ["Dips"])
+    }
 }

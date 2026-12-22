@@ -169,6 +169,27 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         }
     }
 
+    func replaceExercise(inEntry id: PersistentIdentifier, with name: String) throws {
+        try saving {
+            let entry = try found(entry(id: id))
+            let session = try found(entry.session)
+            let sets = entry.sortedSets
+            guard !sets.contains(where: \.isCompleted) else {
+                throw WorkoutRepositoryError.exerciseAlreadyStarted
+            }
+            let exercise = try findOrInsertExercise(named: name)
+            guard !session.entries.contains(where: { $0.exercise === exercise }) else {
+                throw WorkoutRepositoryError.exerciseAlreadyInWorkout
+            }
+            let order = entry.order
+            sets.forEach(context.delete)
+            context.delete(entry)
+            try insertEntryWithPlannedSets(
+                for: exercise, in: session, order: order, setCount: sets.count
+            )
+        }
+    }
+
     func removeEntry(id: PersistentIdentifier) throws {
         try saving {
             guard let entry = try entry(id: id) else { return }
