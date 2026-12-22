@@ -8,6 +8,9 @@ struct ContentView: View {
             Tab("Today", systemImage: "dumbbell") {
                 TodayView(repository: repository)
             }
+            Tab("Coach", systemImage: "bubble.left.and.text.bubble.right") {
+                CoachView(repository: repository)
+            }
             Tab("History", systemImage: "calendar") {
                 HistoryView(repository: repository)
             }
