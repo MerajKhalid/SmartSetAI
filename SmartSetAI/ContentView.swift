@@ -11,6 +11,9 @@ struct ContentView: View {
             Tab("History", systemImage: "calendar") {
                 HistoryView(repository: repository)
             }
+            Tab("Library", systemImage: "books.vertical") {
+                LibraryView()
+            }
         }
     }
 }
