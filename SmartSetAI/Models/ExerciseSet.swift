@@ -6,8 +6,6 @@ final class ExerciseSet {
     /// Always kilograms, whatever unit is on screen, so switching units never changes history.
     var weightKg: Double
     var reps: Int
-    /// How hard the last rep felt, 1–10 (10 = no more reps possible). Nil when skipped.
-    var lastRepDifficulty: Int?
     var date: Date
     var order: Int = 0
     /// False for a planned set that hasn't been done yet. Only completed sets count in charts.

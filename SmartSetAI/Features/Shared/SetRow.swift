@@ -7,12 +7,10 @@ struct SetRow: Identifiable, Equatable {
     let id: PersistentIdentifier
     let weightKg: Double
     let reps: Int
-    let lastRepDifficulty: Int?
 
     init(_ set: ExerciseSet) {
         id = set.persistentModelID
         weightKg = set.weightKg
         reps = set.reps
-        lastRepDifficulty = set.lastRepDifficulty
     }
 }

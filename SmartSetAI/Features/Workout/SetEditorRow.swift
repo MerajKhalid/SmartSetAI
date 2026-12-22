@@ -3,7 +3,6 @@ import SwiftUI
 /// Column widths shared by the heading and the rows, so they line up.
 private enum Column {
     static let number: CGFloat = 28
-    static let difficulty: CGFloat = 64
     static let done: CGFloat = 44
 }
 
@@ -15,7 +14,6 @@ struct SetHeaderRow: View {
             Text("Set").frame(width: Column.number)
             Text(unit.rawValue).frame(maxWidth: .infinity)
             Text("Reps").frame(maxWidth: .infinity)
-            Text("Last rep").frame(width: Column.difficulty)
             Text("Done").frame(width: Column.done)
         }
         .font(.caption)
@@ -42,16 +40,6 @@ struct SetEditorRow: View {
             field("Reps", text: set.repsText, keyboard: .numberPad) {
                 viewModel.setReps($0, forSet: set.id)
             }
-            Menu {
-                Picker("Last rep difficulty", selection: difficulty) {
-                    Text("Skip").tag(Int?.none)
-                    ForEach(1...10, id: \.self) { Text("\($0)").tag(Int?.some($0)) }
-                }
-            } label: {
-                Text(set.lastRepDifficulty.map { "\($0)/10" } ?? "–")
-                    .frame(width: Column.difficulty, height: 36)
-            }
-            .accessibilityLabel(label("Last rep difficulty"))
             Button {
                 viewModel.toggleCompleted(set: set.id)
             } label: {
@@ -66,13 +54,6 @@ struct SetEditorRow: View {
             .accessibilityLabel(label("Done"))
             .accessibilityAddTraits(set.isCompleted ? .isSelected : [])
         }
-    }
-
-    private var difficulty: Binding<Int?> {
-        Binding(
-            get: { set.lastRepDifficulty },
-            set: { viewModel.setDifficulty($0, forSet: set.id) }
-        )
     }
 
     private func field(

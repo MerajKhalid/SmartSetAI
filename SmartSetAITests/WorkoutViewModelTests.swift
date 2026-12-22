@@ -67,12 +67,10 @@ final class WorkoutViewModelTests: XCTestCase {
         let viewModel = try makeViewModel(unit: .lb)
         try fill(viewModel, weight: "100", reps: "8")
         let id = try firstSet(viewModel).id
-        viewModel.setDifficulty(9, forSet: id)
         viewModel.toggleCompleted(set: id)
         let saved = try savedSet()
         XCTAssertEqual(saved.weightKg, 45.359237, accuracy: 0.0001)
         XCTAssertEqual(saved.reps, 8)
-        XCTAssertEqual(saved.lastRepDifficulty, 9)
         XCTAssertTrue(saved.isCompleted)
     }
 

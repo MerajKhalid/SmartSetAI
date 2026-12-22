@@ -135,14 +135,12 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
     }
 
     func updateSet(
-        id: PersistentIdentifier, weightKg: Double, reps: Int,
-        lastRepDifficulty: Int?, isCompleted: Bool
+        id: PersistentIdentifier, weightKg: Double, reps: Int, isCompleted: Bool
     ) throws {
         try saving {
             let set = try found(set(id: id))
             set.weightKg = weightKg
             set.reps = reps
-            set.lastRepDifficulty = lastRepDifficulty
             set.isCompleted = isCompleted
         }
     }

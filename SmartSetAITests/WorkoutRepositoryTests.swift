@@ -63,7 +63,7 @@ final class WorkoutRepositoryTests: XCTestCase {
         try repository.addSet(toEntry: entry.persistentModelID)
         try repository.updateSet(
             id: entry.sortedSets[0].persistentModelID, weightKg: 60, reps: 8,
-            lastRepDifficulty: 7, isCompleted: true
+            isCompleted: true
         )
         try repository.finishWorkout(id: id, at: day1.addingTimeInterval(1800))
 
@@ -71,7 +71,6 @@ final class WorkoutRepositoryTests: XCTestCase {
         XCTAssertNil(try repository.activeWorkout())
         XCTAssertEqual(workout.endedAt, day1.addingTimeInterval(1800))
         XCTAssertEqual(workout.sets.map(\.reps), [8])
-        XCTAssertEqual(workout.sets.first?.lastRepDifficulty, 7)
     }
 
     func testDeletingAWorkoutDeletesItsContentsButKeepsTheExercise() throws {
@@ -153,14 +152,13 @@ final class WorkoutRepositoryTests: XCTestCase {
         XCTAssertEqual(entry.sortedSets.map(\.reps), [0])
         try repository.updateSet(
             id: entry.sortedSets[0].persistentModelID, weightKg: 60, reps: 8,
-            lastRepDifficulty: 9, isCompleted: true
+            isCompleted: true
         )
         try repository.addSet(toEntry: entry.persistentModelID)
         try repository.addSet(toEntry: entry.persistentModelID)
         let sets = entry.sortedSets
         XCTAssertEqual(sets.map(\.weightKg), [60, 60, 60])
         XCTAssertEqual(sets.map(\.isCompleted), [true, false, false])
-        XCTAssertEqual(sets.map(\.lastRepDifficulty), [9, nil, nil])
     }
 
     func testDeletingASetKeepsTheWorkoutAndExercise() throws {

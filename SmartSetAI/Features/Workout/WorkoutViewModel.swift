@@ -11,7 +11,6 @@ struct SetDraft: Identifiable, Equatable {
     /// converting rounded on-screen text back to kilograms would slowly change the weight.
     var weightKg: Double?
     var reps: Int?
-    var lastRepDifficulty: Int?
     var isCompleted: Bool
 
     var isValid: Bool { weightKg != nil && reps != nil }
@@ -112,10 +111,6 @@ final class WorkoutViewModel {
         }
     }
 
-    func setDifficulty(_ difficulty: Int?, forSet id: PersistentIdentifier) {
-        edit(id) { $0.lastRepDifficulty = difficulty }
-    }
-
     func toggleCompleted(set id: PersistentIdentifier) {
         edit(id) { set in
             if set.isCompleted {
@@ -143,7 +138,7 @@ final class WorkoutViewModel {
             do {
                 try repository.updateSet(
                     id: id, weightKg: set.weightKg ?? 0, reps: set.reps ?? 0,
-                    lastRepDifficulty: set.lastRepDifficulty, isCompleted: set.isCompleted
+                    isCompleted: set.isCompleted
                 )
             } catch {
                 entries[entryIndex].sets[setIndex] = before
@@ -197,7 +192,6 @@ final class WorkoutViewModel {
             repsText: set.reps == 0 ? "" : set.reps.formatted(.number.grouping(.never).locale(locale)),
             weightKg: isBlank ? nil : set.weightKg,
             reps: set.reps == 0 ? nil : set.reps,
-            lastRepDifficulty: set.lastRepDifficulty,
             isCompleted: set.isCompleted
         )
     }

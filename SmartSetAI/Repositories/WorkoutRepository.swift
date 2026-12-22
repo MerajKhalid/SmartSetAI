@@ -31,8 +31,7 @@ protocol WorkoutRepository {
     /// Adds a set to do, copying the weight and reps of the set above it.
     func addSet(toEntry id: PersistentIdentifier) throws
     func updateSet(
-        id: PersistentIdentifier, weightKg: Double, reps: Int,
-        lastRepDifficulty: Int?, isCompleted: Bool
+        id: PersistentIdentifier, weightKg: Double, reps: Int, isCompleted: Bool
     ) throws
     func deleteSet(id: PersistentIdentifier) throws
     /// An exercise's completed sets across all workouts, oldest first.

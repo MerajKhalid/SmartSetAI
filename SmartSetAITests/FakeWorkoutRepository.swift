@@ -43,12 +43,10 @@ final class FakeWorkoutRepository: WorkoutRepository {
     func removeEntry(id: PersistentIdentifier) throws { try working().removeEntry(id: id) }
     func addSet(toEntry id: PersistentIdentifier) throws { try working().addSet(toEntry: id) }
     func updateSet(
-        id: PersistentIdentifier, weightKg: Double, reps: Int,
-        lastRepDifficulty: Int?, isCompleted: Bool
+        id: PersistentIdentifier, weightKg: Double, reps: Int, isCompleted: Bool
     ) throws {
         try working().updateSet(
-            id: id, weightKg: weightKg, reps: reps,
-            lastRepDifficulty: lastRepDifficulty, isCompleted: isCompleted
+            id: id, weightKg: weightKg, reps: reps, isCompleted: isCompleted
         )
     }
     func deleteSet(id: PersistentIdentifier) throws { try working().deleteSet(id: id) }
@@ -79,7 +77,7 @@ extension WorkoutRepository {
             for (saved, set) in zip(entry.sortedSets, exercise.sets) {
                 try updateSet(
                     id: saved.persistentModelID, weightKg: set.kg, reps: set.reps,
-                    lastRepDifficulty: nil, isCompleted: true
+                    isCompleted: true
                 )
             }
         }
