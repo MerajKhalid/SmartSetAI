@@ -15,9 +15,12 @@ extension CoachToolbox {
     }
 
     /// A mistake by the AI is returned as text so it can correct it. Other errors end the reply.
-    fileprivate func answer(_ action: (CoachToolbox) throws -> String) throws -> String {
+    fileprivate func answer(
+        _ tool: String, _ action: (CoachToolbox) throws -> String
+    ) throws -> String {
         // After New Chat, a tool still running must not add cards to the next conversation.
         try Task.checkCancellation()
+        onToolCall?(tool)
         do {
             return try action(self)
         } catch let error as CoachRequestError {
@@ -38,7 +41,7 @@ nonisolated struct HistoryTool: Tool {
     }
 
     @concurrent func call(arguments: Arguments) async throws -> String {
-        try await toolbox.answer { try $0.workoutHistory(exercise: arguments.exercise) }
+        try await toolbox.answer(name) { try $0.workoutHistory(exercise: arguments.exercise) }
     }
 }
 
@@ -54,7 +57,7 @@ nonisolated struct RecommendationTool: Tool {
     }
 
     @concurrent func call(arguments: Arguments) async throws -> String {
-        try await toolbox.answer { try $0.progressionRecommendation(exercise: arguments.exercise) }
+        try await toolbox.answer(name) { try $0.progressionRecommendation(exercise: arguments.exercise) }
     }
 }
 
@@ -67,7 +70,7 @@ nonisolated struct RecoveryTool: Tool {
     struct Arguments {}
 
     @concurrent func call(arguments: Arguments) async throws -> String {
-        try await toolbox.answer { $0.recoveryStatus() }
+        try await toolbox.answer(name) { $0.recoveryStatus() }
     }
 }
 
@@ -89,7 +92,7 @@ nonisolated struct LogSetTool: Tool {
     }
 
     @concurrent func call(arguments: Arguments) async throws -> String {
-        try await toolbox.answer {
+        try await toolbox.answer(name) {
             try $0.proposeSet(
                 exercise: arguments.exercise, weight: arguments.weight,
                 unit: WeightUnit(rawValue: arguments.unit) ?? $0.unit, reps: arguments.reps
@@ -107,7 +110,7 @@ nonisolated struct SavedWorkoutsTool: Tool {
     struct Arguments {}
 
     @concurrent func call(arguments: Arguments) async throws -> String {
-        try await toolbox.answer { try $0.savedWorkouts() }
+        try await toolbox.answer(name) { try $0.savedWorkouts() }
     }
 }
 
@@ -117,7 +120,7 @@ nonisolated struct CreateWorkoutTool: Tool {
     let description = "Suggests a new saved workout, for the user to confirm."
 
     @concurrent func call(arguments: NewWorkout) async throws -> String {
-        try await toolbox.answer { try $0.propose(arguments) }
+        try await toolbox.answer(name) { try $0.propose(arguments) }
     }
 }
 
@@ -127,6 +130,6 @@ nonisolated struct ChangeWorkoutTool: Tool {
     let description = "Suggests changes to an existing saved workout, for the user to confirm."
 
     @concurrent func call(arguments: WorkoutChange) async throws -> String {
-        try await toolbox.answer { try $0.propose(arguments) }
+        try await toolbox.answer(name) { try $0.propose(arguments) }
     }
 }

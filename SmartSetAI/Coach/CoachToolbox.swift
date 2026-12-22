@@ -10,6 +10,8 @@ final class CoachToolbox {
     private static let repLimits = 1...100
 
     private(set) var cards: [CoachCard] = []
+    /// Told the name of each tool the AI calls, so evals can check that it used the right ones.
+    var onToolCall: ((String) -> Void)?
 
     private let repository: any WorkoutRepository
     private let library: ExerciseLibrary
