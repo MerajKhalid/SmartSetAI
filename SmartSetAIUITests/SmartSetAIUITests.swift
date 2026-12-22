@@ -113,7 +113,7 @@ final class SmartSetAIUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Dumbbell Bench Press"].waitForExistence(timeout: 10))
         attachScreenshot("library-exercise")
 
-        // Adding it to a workout warns first, and it can still be replaced afterwards.
+        // Adding it to a workout warns first, and it can still be swapped afterwards.
         app.tabBars.buttons["Today"].tap()
         app.buttons["Quick Workout"].tap()
         XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
@@ -128,21 +128,21 @@ final class SmartSetAIUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add Anyway"].waitForExistence(timeout: 10))
         attachScreenshot("warning")
         app.buttons["Add Anyway"].tap()
-        let replace = app.buttons["Replace \(barbellBench)"]
-        XCTAssertTrue(replace.waitForExistence(timeout: 10))
+        let swap = app.buttons["Swap \(barbellBench)"]
+        XCTAssertTrue(swap.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Needs barbell"].exists)
-        replace.tap()
+        swap.tap()
         XCTAssertTrue(app.buttons["Find Similar"].waitForExistence(timeout: 10))
-        attachScreenshot("replace-menu")
+        attachScreenshot("swap-menu")
         app.buttons["Find Similar"].tap()
         let option = app.staticTexts["Dumbbell Bench Press"]
         XCTAssertTrue(option.waitForExistence(timeout: 10))
-        attachScreenshot("replace-similar")
+        attachScreenshot("swap-similar")
         option.tap()
         XCTAssertTrue(app.textFields["Weight, Dumbbell Bench Press set 1"]
             .waitForExistence(timeout: 10))
-        XCTAssertFalse(replace.exists)
-        attachScreenshot("replaced")
+        XCTAssertFalse(swap.exists)
+        attachScreenshot("swapped")
     }
 
     @MainActor
@@ -232,20 +232,20 @@ final class SmartSetAIUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Needs barbell"].firstMatch.waitForExistence(timeout: 10))
         attachScreenshot("starter-detail")
 
-        // Customizing can replace an exercise with one the user makes up.
+        // Customizing can swap an exercise with one the user makes up.
         app.buttons["Customize First"].tap()
-        let replace = app.buttons["Replace Barbell Squat"]
-        XCTAssertTrue(replace.waitForExistence(timeout: 10))
-        attachScreenshot("replace-editor")
-        replace.tap()
+        let swap = app.buttons["Swap Barbell Squat"]
+        XCTAssertTrue(swap.waitForExistence(timeout: 10))
+        attachScreenshot("swap-editor")
+        swap.tap()
         XCTAssertTrue(app.buttons["Browse All"].waitForExistence(timeout: 10))
         app.buttons["Browse All"].tap()
-        XCTAssertTrue(app.navigationBars["Replace Exercise"].waitForExistence(timeout: 10))
-        attachScreenshot("replace-browse")
+        XCTAssertTrue(app.navigationBars["Swap Exercise"].waitForExistence(timeout: 10))
+        attachScreenshot("swap-browse")
         app.searchFields.firstMatch.tap()
         app.searchFields.firstMatch.typeText("My Squat")
         app.buttons["Use “My Squat”"].tap()
-        XCTAssertTrue(app.buttons["Replace My Squat"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Swap My Squat"].waitForExistence(timeout: 10))
         app.navigationBars["Create Workout"].buttons["Cancel"].tap()
         XCTAssertTrue(app.navigationBars["Create Workout"].waitForNonExistence(timeout: 10))
         app.navigationBars["Full Body"].buttons.firstMatch.tap()

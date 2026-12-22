@@ -249,12 +249,12 @@ final class WorkoutRepositoryTests: XCTestCase {
 
     // MARK: Swapping an exercise
 
-    func testReplacingKeepsThePlaceAndSetCountAndFillsInLastWeights() throws {
+    func testSwappingKeepsThePlaceAndSetCountAndFillsInLastWeights() throws {
         try repository.logWorkout(at: day1, [("Dumbbell Press", [(20, 10), (22, 8)])])
         let saved = try repository.createSaved("Push", [("Bench", 3), ("Dips", 2)])
         let id = try repository.startWorkout(fromSaved: saved, at: day2)
 
-        try repository.replaceExercise(
+        try repository.swapExercise(
             inEntry: entries(id)[0].persistentModelID, with: "Dumbbell Press"
         )
 
@@ -271,7 +271,7 @@ final class WorkoutRepositoryTests: XCTestCase {
         )
     }
 
-    func testCannotReplaceAStartedExercise() throws {
+    func testCannotSwapAStartedExercise() throws {
         let id = try repository.startWorkout(fromSaved: nil, at: day1)
         try repository.addExercise(named: "Bench", toWorkout: id)
         let entry = try entries(id)[0]
@@ -279,17 +279,17 @@ final class WorkoutRepositoryTests: XCTestCase {
             id: entry.sortedSets[0].persistentModelID, weightKg: 60, reps: 5, isCompleted: true
         )
         XCTAssertThrowsError(
-            try repository.replaceExercise(inEntry: entry.persistentModelID, with: "Dips")
+            try repository.swapExercise(inEntry: entry.persistentModelID, with: "Dips")
         )
         XCTAssertEqual(try names(id), ["Bench"])
         XCTAssertEqual(try entries(id)[0].sortedSets.map(\.weightKg), [60])
     }
 
-    func testCannotReplaceWithAnExerciseAlreadyInTheWorkout() throws {
+    func testCannotSwapWithAnExerciseAlreadyInTheWorkout() throws {
         let id = try repository.startWorkout(fromSaved: nil, at: day1)
         try repository.addExercise(named: "Bench", toWorkout: id)
         try repository.addExercise(named: "Dips", toWorkout: id)
-        XCTAssertThrowsError(try repository.replaceExercise(
+        XCTAssertThrowsError(try repository.swapExercise(
             inEntry: entries(id)[0].persistentModelID, with: "dips"
         ))
         XCTAssertEqual(try names(id), ["Bench", "Dips"])

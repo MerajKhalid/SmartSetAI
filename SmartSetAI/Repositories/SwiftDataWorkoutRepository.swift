@@ -169,7 +169,7 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         }
     }
 
-    func replaceExercise(inEntry id: PersistentIdentifier, with name: String) throws {
+    func swapExercise(inEntry id: PersistentIdentifier, with name: String) throws {
         try saving {
             let entry = try found(entry(id: id))
             let session = try found(entry.session)

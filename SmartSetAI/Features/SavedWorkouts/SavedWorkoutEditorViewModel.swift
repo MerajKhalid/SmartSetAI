@@ -62,7 +62,7 @@ final class SavedWorkoutEditorViewModel {
     }
 
     /// Keeps the position and number of sets.
-    func replaceExercise(named name: String, with newName: String) {
+    func swapExercise(named name: String, with newName: String) {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, name.compare(trimmed, options: .caseInsensitive) != .orderedSame,
               let index = exercises.firstIndex(where: { $0.name == name })

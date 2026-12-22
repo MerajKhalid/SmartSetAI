@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A choice made from an exercise's Replace menu.
-struct ReplaceRequest: Identifiable {
+/// A choice made from an exercise's Swap menu.
+struct SwapRequest: Identifiable {
     enum Source { case similar, all }
 
     let exerciseName: String
@@ -11,51 +11,51 @@ struct ReplaceRequest: Identifiable {
 }
 
 /// Lets the user choose how to find a replacement for an exercise.
-struct ReplaceMenu: View {
+struct SwapMenu: View {
     let exerciseName: String
-    /// Shown instead of the choices when the exercise can't be replaced.
+    /// Shown instead of the choices when the exercise can't be swapped.
     var blockedReason: String?
-    let onChoose: (ReplaceRequest) -> Void
+    let onChoose: (SwapRequest) -> Void
 
     var body: some View {
-        Menu("Replace") {
+        Menu("Swap") {
             if let blockedReason {
                 Text(blockedReason)
             } else {
                 Button("Find Similar", systemImage: "arrow.triangle.2.circlepath") {
-                    onChoose(ReplaceRequest(exerciseName: exerciseName, source: .similar))
+                    onChoose(SwapRequest(exerciseName: exerciseName, source: .similar))
                 }
                 Button("Browse All", systemImage: "magnifyingglass") {
-                    onChoose(ReplaceRequest(exerciseName: exerciseName, source: .all))
+                    onChoose(SwapRequest(exerciseName: exerciseName, source: .all))
                 }
             }
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel("Replace \(exerciseName)")
+        .accessibilityLabel("Swap \(exerciseName)")
     }
 }
 
 /// Finds a replacement, either from similar exercises or from everything.
-struct ReplaceExerciseView: View {
+struct SwapExerciseView: View {
     let exerciseName: String
     let savedNames: [String]
     let alreadyAdded: [String]
     let filters: LibraryViewModel
-    let onReplace: (String) -> Void
+    let onSwap: (String) -> Void
 
-    @State private var source: ReplaceRequest.Source
+    @State private var source: SwapRequest.Source
     @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
     @Environment(\.dismiss) private var dismiss
 
     init(
-        request: ReplaceRequest, savedNames: [String], alreadyAdded: [String],
-        filters: LibraryViewModel, onReplace: @escaping (String) -> Void
+        request: SwapRequest, savedNames: [String], alreadyAdded: [String],
+        filters: LibraryViewModel, onSwap: @escaping (String) -> Void
     ) {
         exerciseName = request.exerciseName
         self.savedNames = savedNames
         self.alreadyAdded = alreadyAdded
         self.filters = filters
-        self.onReplace = onReplace
+        self.onSwap = onSwap
         _source = State(initialValue: request.source)
     }
 
@@ -66,7 +66,7 @@ struct ReplaceExerciseView: View {
         case .all:
             AddExerciseView(
                 savedNames: savedNames, alreadyAdded: alreadyAdded, filters: filters,
-                isReplacing: true, onAdd: onReplace
+                isSwapping: true, onAdd: onSwap
             )
         }
     }
@@ -80,7 +80,7 @@ struct ReplaceExerciseView: View {
                 Section {
                     ForEach(options) { option in
                         Button {
-                            onReplace(option.name)
+                            onSwap(option.name)
                             dismiss()
                         } label: {
                             LibraryExerciseRow(exercise: option, available: available)

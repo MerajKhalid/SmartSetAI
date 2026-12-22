@@ -92,16 +92,16 @@ final class WorkoutViewModel {
         return library.missingEquipment(for: entry.exercise.name, available: available)
     }
 
-    /// A started exercise can't be replaced, because its finished sets would be lost.
+    /// A started exercise can't be swapped, because its finished sets would be lost.
     func isStarted(_ entry: WorkoutEntry) -> Bool {
         entry.sets.contains(where: \.isCompleted)
     }
 
-    func replaceExercise(named name: String, with newName: String) {
+    func swapExercise(named name: String, with newName: String) {
         guard name.compare(newName, options: .caseInsensitive) != .orderedSame,
               let entry = entries.first(where: { $0.exercise.name == name })
         else { return }
-        attempt { try repository.replaceExercise(inEntry: entry.id, with: newName) }
+        attempt { try repository.swapExercise(inEntry: entry.id, with: newName) }
     }
 
     func removeEntry(id: PersistentIdentifier) {

@@ -45,7 +45,7 @@ protocol WorkoutRepository {
     func addExercise(named name: String, toWorkout id: PersistentIdentifier) throws
     /// Swaps an exercise that hasn't been started for another, in one workout only. Keeps its
     /// position and number of sets, and fills in the new exercise's last weights and reps.
-    func replaceExercise(inEntry id: PersistentIdentifier, with name: String) throws
+    func swapExercise(inEntry id: PersistentIdentifier, with name: String) throws
     /// Removes an exercise and its sets from one workout.
     func removeEntry(id: PersistentIdentifier) throws
 

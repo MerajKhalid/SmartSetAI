@@ -54,8 +54,8 @@ final class FakeWorkoutRepository: WorkoutRepository {
     func addExercise(named name: String, toWorkout id: PersistentIdentifier) throws {
         try working().addExercise(named: name, toWorkout: id)
     }
-    func replaceExercise(inEntry id: PersistentIdentifier, with name: String) throws {
-        try working().replaceExercise(inEntry: id, with: name)
+    func swapExercise(inEntry id: PersistentIdentifier, with name: String) throws {
+        try working().swapExercise(inEntry: id, with: name)
     }
     func removeEntry(id: PersistentIdentifier) throws { try working().removeEntry(id: id) }
     func addSet(toEntry id: PersistentIdentifier) throws { try working().addSet(toEntry: id) }

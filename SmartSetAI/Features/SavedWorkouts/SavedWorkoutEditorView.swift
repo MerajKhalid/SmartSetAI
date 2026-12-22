@@ -3,7 +3,7 @@ import SwiftUI
 struct SavedWorkoutEditorView: View {
     @State private var viewModel: SavedWorkoutEditorViewModel
     @State private var isAddingExercise = false
-    @State private var replacing: ReplaceRequest?
+    @State private var swapping: SwapRequest?
     @State private var replacement: (old: String, new: String)?
     @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
     @Environment(\.dismiss) private var dismiss
@@ -48,8 +48,8 @@ struct SavedWorkoutEditorView: View {
                                     NeedsEquipmentLabel(equipment: missing)
                                 }
                                 Spacer()
-                                ReplaceMenu(
-                                    exerciseName: exercise.name, onChoose: chooseReplacement
+                                SwapMenu(
+                                    exerciseName: exercise.name, onChoose: chooseSwap
                                 )
                             }
                         }
@@ -91,8 +91,8 @@ struct SavedWorkoutEditorView: View {
                     viewModel.addExercise(named: $0)
                 }
             }
-            .sheet(item: $replacing, onDismiss: replaceExercise) { request in
-                ReplaceExerciseView(
+            .sheet(item: $swapping, onDismiss: swapExercise) { request in
+                SwapExerciseView(
                     request: request, savedNames: viewModel.exerciseNames,
                     alreadyAdded: viewModel.exercises.map(\.name),
                     filters: viewModel.exerciseFilters
@@ -105,15 +105,15 @@ struct SavedWorkoutEditorView: View {
         }
     }
 
-    private func chooseReplacement(_ request: ReplaceRequest) {
+    private func chooseSwap(_ request: SwapRequest) {
         viewModel.exerciseFilters.startNextSearch()
-        replacing = request
+        swapping = request
     }
 
     /// Runs once the sheet has closed, because an error alert can't appear while it's open.
-    private func replaceExercise() {
+    private func swapExercise() {
         guard let replacement else { return }
-        viewModel.replaceExercise(named: replacement.old, with: replacement.new)
+        viewModel.swapExercise(named: replacement.old, with: replacement.new)
         self.replacement = nil
     }
 }

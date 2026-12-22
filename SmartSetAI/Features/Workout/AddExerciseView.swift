@@ -4,22 +4,22 @@ struct AddExerciseView: View {
     @State private var viewModel: AddExerciseViewModel
     @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
     @Environment(\.dismiss) private var dismiss
-    private let isReplacing: Bool
+    private let isSwapping: Bool
     private let onAdd: (String) -> Void
 
     /// - Parameters:
     ///   - savedNames: Every exercise the user has used before.
     ///   - alreadyAdded: Exercises in this workout, which aren't suggested as substitutes.
     ///   - filters: Owned by the workout's screen, so they last until that screen closes.
-    ///   - isReplacing: Changes the wording for replacing an exercise instead of adding one.
+    ///   - isSwapping: Changes the wording for swapping an exercise instead of adding one.
     init(
         savedNames: [String], alreadyAdded: [String], filters: LibraryViewModel,
-        isReplacing: Bool = false, onAdd: @escaping (String) -> Void
+        isSwapping: Bool = false, onAdd: @escaping (String) -> Void
     ) {
         _viewModel = State(initialValue: AddExerciseViewModel(
             savedNames: savedNames, alreadyAdded: alreadyAdded, filters: filters
         ))
-        self.isReplacing = isReplacing
+        self.isSwapping = isSwapping
         self.onAdd = onAdd
     }
 
@@ -66,7 +66,7 @@ struct AddExerciseView: View {
                     Button("\(verb) \(exercise.name) Anyway") { add(exercise.name) }
                 }
             }
-            .navigationTitle(isReplacing ? "Replace Exercise" : "Add Exercise")
+            .navigationTitle(isSwapping ? "Swap Exercise" : "Add Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
                 text: Bindable(viewModel.filters).searchText,
@@ -102,7 +102,7 @@ struct AddExerciseView: View {
         }
     }
 
-    private var verb: String { isReplacing ? "Use" : "Add" }
+    private var verb: String { isSwapping ? "Use" : "Add" }
 
     private var filtersTitle: String {
         let count = viewModel.filters.activeFilterCount
