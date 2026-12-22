@@ -21,6 +21,7 @@ final class SavedWorkoutEditorViewModel {
 
     init(
         repository: any WorkoutRepository, editing workout: SavedWorkoutSummary? = nil,
+        startingWith starter: StarterWorkout? = nil,
         library: ExerciseLibrary = .bundled
     ) {
         self.repository = repository
@@ -28,8 +29,8 @@ final class SavedWorkoutEditorViewModel {
         exerciseFilters = LibraryViewModel(library: library)
         id = workout?.id
         isNew = workout == nil
-        name = workout?.name ?? ""
-        exercises = workout?.exercises ?? []
+        name = workout?.name ?? starter?.name ?? ""
+        exercises = workout?.exercises ?? starter?.exercises ?? []
     }
 
     var canSave: Bool {

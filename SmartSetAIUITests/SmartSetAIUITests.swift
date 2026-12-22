@@ -214,6 +214,43 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testStarterWorkout() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-weightUnit", "lb", "-missingEquipment", "barbell"]
+        app.launch()
+        attachScreenshot("starter-today")
+        app.buttons["Starter Workouts"].tap()
+
+        // Exercises that can't be done are marked.
+        let fullBody = app.staticTexts["Full Body"]
+        XCTAssertTrue(fullBody.waitForExistence(timeout: 10))
+        attachScreenshot("starter-list")
+        fullBody.tap()
+        XCTAssertTrue(app.staticTexts["Needs barbell"].firstMatch.waitForExistence(timeout: 10))
+        attachScreenshot("starter-detail")
+        app.navigationBars["Full Body"].buttons.firstMatch.tap()
+
+        // A body weight set needs only reps.
+        XCTAssertTrue(app.staticTexts["Body Weight Only"].waitForExistence(timeout: 10))
+        app.staticTexts["Body Weight Only"].tap()
+        XCTAssertTrue(app.buttons["Start Workout"].waitForExistence(timeout: 10))
+        app.buttons["Start Workout"].tap()
+        XCTAssertTrue(app.textFields["Reps, Pushups set 1"].waitForExistence(timeout: 10))
+        type("12", into: "Reps, Pushups set 1", in: app)
+        app.buttons["Close Keyboard"].tap()
+        app.buttons["Done, Pushups set 1"].tap()
+        XCTAssertTrue(app.buttons["Done, Pushups set 1"].isSelected)
+        attachScreenshot("starter-workout")
+        app.buttons["Finish"].tap()
+        let alert = app.alerts["Finish workout?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        alert.buttons["Finish"].tap()
+
+        // It's now one of the user's saved workouts.
+        XCTAssertTrue(app.buttons["savedWorkout"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     private func turnOnOnlyMyEquipment(in app: XCUIApplication) {
         let toggle = app.switches["Only my equipment"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))

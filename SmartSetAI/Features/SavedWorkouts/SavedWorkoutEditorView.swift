@@ -9,10 +9,13 @@ struct SavedWorkoutEditorView: View {
 
     init(
         repository: any WorkoutRepository, editing workout: SavedWorkoutSummary? = nil,
+        startingWith starter: StarterWorkout? = nil,
         onSaved: @escaping () -> Void
     ) {
         _viewModel = State(
-            initialValue: SavedWorkoutEditorViewModel(repository: repository, editing: workout)
+            initialValue: SavedWorkoutEditorViewModel(
+                repository: repository, editing: workout, startingWith: starter
+            )
         )
         self.onSaved = onSaved
     }

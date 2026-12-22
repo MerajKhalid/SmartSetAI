@@ -41,6 +41,9 @@ struct TodayView: View {
                         .accessibilityIdentifier("savedWorkout")
                     }
                     Button("Create Workout", systemImage: "plus") { isCreating = true }
+                    NavigationLink(value: StarterWorkoutsLink()) {
+                        Label("Starter Workouts", systemImage: "list.bullet.rectangle")
+                    }
                 } header: {
                     Text("Saved workouts")
                 } footer: {
@@ -73,6 +76,16 @@ struct TodayView: View {
                 SavedWorkoutView(repository: repository, link: link) { started in
                     // Replaces the saved workout's screen, so finishing returns to Today.
                     path = NavigationPath([started])
+                }
+            }
+            .navigationDestination(for: StarterWorkoutsLink.self) { _ in StarterWorkoutsView() }
+            .navigationDestination(for: StarterWorkout.self) { workout in
+                StarterWorkoutView(repository: repository, workout: workout) { started in
+                    path = NavigationPath([started])
+                } onSaved: {
+                    // Back to Today, where the new saved workout is listed.
+                    path = NavigationPath()
+                    viewModel.load()
                 }
             }
             .toolbar {
