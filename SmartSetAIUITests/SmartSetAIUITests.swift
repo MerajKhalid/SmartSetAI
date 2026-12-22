@@ -23,55 +23,67 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
-    func testLogWorkoutThenStartItAgainWithLastWeights() throws {
+    func testCreateWorkoutThenDoItTwice() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-weightUnit", "lb"]
         app.launch()
 
-        // Create a workout with two exercises.
-        app.buttons["New Workout"].tap()
+        // Create and save a workout with two exercises.
+        app.buttons["Create Workout"].tap()
         let name = app.textFields["workoutNameField"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
         name.tap()
         name.typeText("Push Day")
-        app.buttons["Start Workout"].tap()
-        XCTAssertTrue(app.staticTexts["workoutTimer"].waitForExistence(timeout: 10))
         addExercise("Bench", in: app)
+        addExercise("Dips", in: app)
+        attachScreenshot("create")
+        app.buttons["Save"].tap()
 
-        // Fill in one set, then add a second that copies it.
+        // Start it. The first time, the sets are blank.
+        startSavedWorkout(in: app)
+        XCTAssertTrue(app.staticTexts["workoutTimer"].waitForExistence(timeout: 10))
         type("135", into: "Weight, Bench set 1", in: app)
         type("8", into: "Reps, Bench set 1", in: app)
         app.buttons["Close Keyboard"].tap()
         app.buttons["Done, Bench set 1"].tap()
-        app.buttons["Add Set, Bench"].tap()
-        let secondWeight = app.textFields["Weight, Bench set 2"]
-        XCTAssertTrue(secondWeight.waitForExistence(timeout: 10))
-        XCTAssertEqual(secondWeight.value as? String, "135")
-        app.buttons["Done, Bench set 2"].tap()
-        addExercise("Dips", in: app)
-        attachScreenshot("workout", of: app)
+        attachScreenshot("workout")
 
-        // Dips has a set that wasn't done, so finishing asks first.
+        // Some sets weren't done, so finishing asks first.
         app.buttons["Finish"].tap()
         let alert = app.alerts["Finish workout?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
         alert.buttons["Finish"].tap()
+        XCTAssertTrue(app.buttons["Quick Workout"].waitForExistence(timeout: 10))
+        attachScreenshot("today")
 
+        // A past workout can be opened but not started again.
         app.tabBars.buttons["History"].tap()
-        XCTAssertTrue(app.buttons["workoutRow"].firstMatch.waitForExistence(timeout: 10))
-        attachScreenshot("history", of: app)
+        let past = app.buttons["workoutRow"].firstMatch
+        XCTAssertTrue(past.waitForExistence(timeout: 10))
+        past.tap()
+        XCTAssertTrue(app.textFields["Weight, Bench set 1"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Start Workout"].exists)
         app.tabBars.buttons["Today"].tap()
 
-        // Starting it again brings back the exercises and weights.
-        app.buttons["New Workout"].tap()
-        let again = app.buttons["Push Day"].firstMatch
-        XCTAssertTrue(again.waitForExistence(timeout: 10))
-        again.tap()
-        let weight = app.textFields["Weight, Bench set 2"]
+        // Starting the saved one again fills in the last weight.
+        startSavedWorkout(in: app)
+        let weight = app.textFields["Weight, Bench set 1"].firstMatch
         XCTAssertTrue(weight.waitForExistence(timeout: 10))
         XCTAssertEqual(weight.value as? String, "135")
         XCTAssertFalse(app.buttons["Done, Bench set 1"].isSelected)
-        attachScreenshot("again", of: app)
+        attachScreenshot("again")
+    }
+
+    @MainActor
+    private func startSavedWorkout(in app: XCUIApplication) {
+        let saved = app.buttons["savedWorkout"].firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 10))
+        saved.tap()
+        let start = app.buttons["Start Workout"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        attachScreenshot("saved")
+        start.tap()
     }
 
     @MainActor
@@ -82,7 +94,8 @@ final class SmartSetAIUITests: XCTestCase {
         field.tap()
         field.typeText(name)
         app.buttons["Add"].tap()
-        XCTAssertTrue(app.buttons["Add Set, \(name)"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.steppers.containing(.staticText, identifier: name).firstMatch
+            .waitForExistence(timeout: 10) || app.staticTexts[name].exists)
     }
 
     @MainActor
@@ -93,7 +106,7 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
-    private func attachScreenshot(_ name: String, of app: XCUIApplication) {
+    private func attachScreenshot(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways

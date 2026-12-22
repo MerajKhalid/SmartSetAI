@@ -29,8 +29,22 @@ final class FakeWorkoutRepository: WorkoutRepository {
         try working().workout(id: id)
     }
     func activeWorkout() throws -> WorkoutSession? { try working().activeWorkout() }
-    func startWorkout(named name: String, at date: Date) throws -> PersistentIdentifier {
-        try working().startWorkout(named: name, at: date)
+    func startWorkout(
+        fromSaved id: PersistentIdentifier?, at date: Date
+    ) throws -> PersistentIdentifier {
+        try working().startWorkout(fromSaved: id, at: date)
+    }
+    func savedWorkouts() throws -> [SavedWorkout] { try working().savedWorkouts() }
+    func savedWorkout(id: PersistentIdentifier) throws -> SavedWorkout? {
+        try working().savedWorkout(id: id)
+    }
+    func saveWorkout(
+        id: PersistentIdentifier?, name: String, exercises: [PlannedExercise]
+    ) throws {
+        try working().saveWorkout(id: id, name: name, exercises: exercises)
+    }
+    func deleteSavedWorkout(id: PersistentIdentifier) throws {
+        try working().deleteSavedWorkout(id: id)
     }
     func finishWorkout(id: PersistentIdentifier, at date: Date) throws {
         try working().finishWorkout(id: id, at: date)
@@ -59,14 +73,27 @@ final class FakeWorkoutRepository: WorkoutRepository {
 }
 
 extension WorkoutRepository {
+    /// Creates a saved workout and returns its id.
+    @MainActor
+    @discardableResult
+    func createSaved(
+        _ name: String, _ exercises: [(name: String, setCount: Int)]
+    ) throws -> PersistentIdentifier {
+        try saveWorkout(
+            id: nil, name: name,
+            exercises: exercises.map { PlannedExercise(name: $0.name, setCount: $0.setCount) }
+        )
+        return try savedWorkouts().first { $0.name == name }!.persistentModelID
+    }
+
     /// Logs a whole finished workout with completed sets, lasting an hour.
     @MainActor
     @discardableResult
     func logWorkout(
-        _ name: String, at date: Date,
+        from saved: PersistentIdentifier? = nil, at date: Date,
         _ exercises: [(name: String, sets: [(kg: Double, reps: Int)])]
     ) throws -> PersistentIdentifier {
-        let id = try startWorkout(named: name, at: date)
+        let id = try startWorkout(fromSaved: saved, at: date)
         for exercise in exercises {
             try addExercise(named: exercise.name, toWorkout: id)
             let entry = try workout(id: id)!.sortedEntries

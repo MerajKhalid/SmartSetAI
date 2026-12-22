@@ -1,14 +1,13 @@
 import Foundation
 import Observation
-import SwiftData
 
 @Observable
 final class TodayViewModel {
     private(set) var active: WorkoutSummary?
+    /// Workouts the user created to reuse, A to Z.
+    private(set) var saved: [SavedWorkoutSummary] = []
     /// Workouts finished today, newest first.
     private(set) var finished: [WorkoutSummary] = []
-    /// Names of past workouts, most recent first, for starting one again.
-    private(set) var savedNames: [String] = []
     var errorMessage: String?
 
     @ObservationIgnored private let repository: any WorkoutRepository
@@ -26,17 +25,16 @@ final class TodayViewModel {
             finished = workouts
                 .filter { !$0.isActive && Calendar.current.isDate($0.date, inSameDayAs: now()) }
                 .map { WorkoutSummary($0) }
-            var seen = Set<String>()
-            savedNames = workouts.map(\.name).filter { seen.insert($0.lowercased()).inserted }
+            saved = try repository.savedWorkouts().map { SavedWorkoutSummary($0) }
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
     /// Returns the new workout to open, or nil if it couldn't be started.
-    func startWorkout(named name: String) -> WorkoutLink? {
+    func startQuickWorkout() -> WorkoutLink? {
         do {
-            let id = try repository.startWorkout(named: name, at: now())
+            let id = try repository.startWorkout(fromSaved: nil, at: now())
             load()
             return WorkoutLink(id: id)
         } catch {

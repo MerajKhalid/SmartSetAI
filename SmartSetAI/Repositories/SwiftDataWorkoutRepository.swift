@@ -17,6 +17,7 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
             ?? ModelConfiguration(isStoredInMemoryOnly: inMemory)
         let container = try ModelContainer(
             for: Exercise.self, WorkoutSession.self, WorkoutExercise.self, ExerciseSet.self,
+            SavedWorkout.self, SavedWorkoutExercise.self,
             configurations: configuration
         )
         try addMissingEntries(in: container.mainContext)
@@ -40,6 +41,56 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         if context.hasChanges { try context.save() }
     }
 
+    // MARK: - Saved workouts
+
+    func savedWorkouts() throws -> [SavedWorkout] {
+        try context.fetch(FetchDescriptor<SavedWorkout>())
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func savedWorkout(id: PersistentIdentifier) throws -> SavedWorkout? {
+        try context.fetch(
+            FetchDescriptor<SavedWorkout>(predicate: #Predicate { $0.persistentModelID == id })
+        ).first
+    }
+
+    func saveWorkout(
+        id: PersistentIdentifier?, name: String, exercises: [PlannedExercise]
+    ) throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw WorkoutRepositoryError.emptyWorkoutName }
+        let isTaken = try savedWorkouts().contains {
+            $0.persistentModelID != id
+                && $0.name.compare(trimmed, options: .caseInsensitive) == .orderedSame
+        }
+        guard !isTaken else { throw WorkoutRepositoryError.duplicateWorkoutName }
+
+        try saving {
+            let saved: SavedWorkout
+            if let id {
+                saved = try found(savedWorkout(id: id))
+                saved.name = trimmed
+                saved.items.forEach(context.delete)
+            } else {
+                saved = SavedWorkout(name: trimmed)
+                context.insert(saved)
+            }
+            for (order, planned) in exercises.enumerated() {
+                let exercise = try findOrInsertExercise(named: planned.name)
+                let item = SavedWorkoutExercise(order: order, setCount: max(1, planned.setCount))
+                context.insert(item)
+                item.exercise = exercise
+                item.savedWorkout = saved
+            }
+        }
+    }
+
+    func deleteSavedWorkout(id: PersistentIdentifier) throws {
+        try saving {
+            if let saved = try savedWorkout(id: id) { context.delete(saved) }
+        }
+    }
+
     // MARK: - Workouts
 
     func workouts() throws -> [WorkoutSession] {
@@ -60,18 +111,23 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         ).first
     }
 
-    func startWorkout(named name: String, at date: Date) throws -> PersistentIdentifier {
+    func startWorkout(
+        fromSaved id: PersistentIdentifier?, at date: Date
+    ) throws -> PersistentIdentifier {
         guard try activeWorkout() == nil else { throw WorkoutRepositoryError.workoutAlreadyActive }
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let finalName = trimmed.isEmpty ? WorkoutSession.defaultName : trimmed
 
         let session = try saving {
-            let template = try workouts().first { $0.isSameType(as: finalName) }
-            let session = WorkoutSession(name: finalName, date: date, isActive: true)
+            let saved = try id.map { try found(savedWorkout(id: $0)) }
+            let session = WorkoutSession(
+                name: saved?.name ?? WorkoutSession.quickWorkoutName, date: date, isActive: true
+            )
             context.insert(session)
-            for (order, entry) in (template?.sortedEntries ?? []).enumerated() {
-                guard let exercise = entry.exercise else { continue }
-                try insertEntryWithPlannedSets(for: exercise, in: session, order: order)
+            session.savedWorkout = saved
+            for (order, item) in (saved?.sortedItems ?? []).enumerated() {
+                guard let exercise = item.exercise else { continue }
+                try insertEntryWithPlannedSets(
+                    for: exercise, in: session, order: order, setCount: item.setCount
+                )
             }
             return session
         }
@@ -203,8 +259,10 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         of exercise: Exercise, before session: WorkoutSession
     ) throws -> [ExerciseSet] {
         let earlier = try workouts().filter { $0 !== session && $0.date < session.date }
-        let sameTypeFirst = earlier.filter { $0.isSameType(as: session.name) } + earlier
-        for workout in sameTypeFirst {
+        let samePlan = session.savedWorkout.map { saved in
+            earlier.filter { $0.savedWorkout === saved }
+        } ?? []
+        for workout in samePlan + earlier {
             let sets = workout.entries.first { $0.exercise === exercise }?
                 .sortedSets.filter(\.isCompleted) ?? []
             if !sets.isEmpty { return sets }
@@ -234,17 +292,19 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         entry.session = session
     }
 
-    /// Fills in last time's sets, or one blank set for an exercise that's never been done.
+    /// Fills in last time's numbers, or blanks for an exercise that's never been done.
+    /// - Parameter setCount: How many sets to add. Nil means as many as last time.
     private func insertEntryWithPlannedSets(
-        for exercise: Exercise, in session: WorkoutSession, order: Int
+        for exercise: Exercise, in session: WorkoutSession, order: Int, setCount: Int? = nil
     ) throws {
         let previous = try previousSets(of: exercise, before: session)
             .map { (weightKg: $0.weightKg, reps: $0.reps) }
         Self.insertEntry(for: exercise, in: session, order: order, context: context)
-        let planned = previous.isEmpty ? [(weightKg: 0, reps: 0)] : previous
-        for (index, set) in planned.enumerated() {
+        for index in 0..<(setCount ?? max(1, previous.count)) {
+            // Extra sets beyond last time's repeat its final set.
+            let set = index < previous.count ? previous[index] : previous.last
             insertPlannedSet(
-                weightKg: set.weightKg, reps: set.reps, order: index,
+                weightKg: set?.weightKg ?? 0, reps: set?.reps ?? 0, order: index,
                 exercise: exercise, session: session
             )
         }

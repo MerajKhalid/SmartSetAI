@@ -16,36 +16,39 @@ final class TodayViewModelTests: XCTestCase {
         viewModel.load()
         XCTAssertNil(viewModel.active)
         XCTAssertTrue(viewModel.finished.isEmpty)
-        XCTAssertTrue(viewModel.savedNames.isEmpty)
+        XCTAssertTrue(viewModel.saved.isEmpty)
         XCTAssertNil(viewModel.errorMessage)
     }
 
     func testStartingAWorkoutShowsItInProgress() throws {
-        let link = try XCTUnwrap(viewModel.startWorkout(named: "Push Day"))
+        let link = try XCTUnwrap(viewModel.startQuickWorkout())
         XCTAssertEqual(viewModel.active?.id, link.id)
-        XCTAssertEqual(viewModel.active?.name, "Push Day")
+        XCTAssertEqual(viewModel.active?.name, "Quick Workout")
         XCTAssertEqual(viewModel.active?.startedAt, noon)
     }
 
     func testFinishedShowsOnlyToday() throws {
-        try repository.logWorkout("Old", at: noon.addingTimeInterval(-3 * 86_400), [])
-        try repository.logWorkout("New", at: noon.addingTimeInterval(-3600), [])
+        try repository.logWorkout(at: noon.addingTimeInterval(-3 * 86_400), [])
+        try repository.logWorkout(at: noon.addingTimeInterval(-3600), [])
         viewModel.load()
-        XCTAssertEqual(viewModel.finished.map(\.name), ["New"])
+        XCTAssertEqual(viewModel.finished.map(\.startedAt), [noon.addingTimeInterval(-3600)])
         XCTAssertEqual(viewModel.finished.first?.duration, 3600)
     }
 
-    func testSavedNamesAreUniqueAndMostRecentFirst() throws {
-        for (index, name) in ["Legs", "Push Day", "legs"].enumerated() {
-            try repository.logWorkout(name, at: noon.addingTimeInterval(Double(index - 5) * 86_400), [])
-        }
+    func testListsOnlyWorkoutsTheUserCreated() throws {
+        try repository.createSaved("Push Day", [("Bench", 3)])
+        try repository.createSaved("Legs", [("Squat", 5)])
+        try repository.logWorkout(at: noon, [("Row", [(50, 8)])])
         viewModel.load()
-        XCTAssertEqual(viewModel.savedNames, ["legs", "Push Day"])
+        XCTAssertEqual(viewModel.saved.map(\.name), ["Legs", "Push Day"])
+        XCTAssertEqual(
+            viewModel.saved[0].exercises, [PlannedExercise(name: "Squat", setCount: 5)]
+        )
     }
 
     func testFailuresShowAMessage() {
         repository.shouldFail = true
-        XCTAssertNil(viewModel.startWorkout(named: "Push Day"))
+        XCTAssertNil(viewModel.startQuickWorkout())
         XCTAssertEqual(viewModel.errorMessage, "Fake failure")
     }
 }

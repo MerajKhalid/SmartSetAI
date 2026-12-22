@@ -10,9 +10,9 @@ final class ExerciseDetailViewModelTests: XCTestCase {
 
     override func setUp() async throws {
         repository = try FakeWorkoutRepository()
-        try repository.logWorkout("A", at: lastWeek, [("Squat", [(90, 10)])])
+        try repository.logWorkout(at: lastWeek, [("Squat", [(90, 10)])])
         try repository.logWorkout(
-            "B", at: noon, [("Squat", [(100, 5), (110, 3)]), ("Row", [(500, 5)])]
+            at: noon, [("Squat", [(100, 5), (110, 3)]), ("Row", [(500, 5)])]
         )
     }
 
@@ -32,7 +32,8 @@ final class ExerciseDetailViewModelTests: XCTestCase {
     }
 
     func testSetsNotDoneYetAreLeftOut() throws {
-        _ = try repository.startWorkout(named: "B", at: noon.addingTimeInterval(7200))
+        let saved = try repository.createSaved("B", [("Squat", 3)])
+        _ = try repository.startWorkout(fromSaved: saved, at: noon.addingTimeInterval(7200))
         let viewModel = try makeViewModel()
         viewModel.load()
         XCTAssertEqual(viewModel.stats.map(\.volumeKg), [900, 830])

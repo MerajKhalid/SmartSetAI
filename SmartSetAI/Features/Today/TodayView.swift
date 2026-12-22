@@ -3,7 +3,7 @@ import SwiftUI
 struct TodayView: View {
     @State private var viewModel: TodayViewModel
     @State private var path = NavigationPath()
-    @State private var isStarting = false
+    @State private var isCreating = false
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
     @Environment(\.scenePhase) private var scenePhase
     private let repository: any WorkoutRepository
@@ -27,10 +27,34 @@ struct TodayView: View {
                         }
                         .accessibilityIdentifier("activeWorkout")
                     }
-                } else {
+                }
+                Section {
+                    ForEach(viewModel.saved) { workout in
+                        NavigationLink(value: SavedWorkoutLink(id: workout.id)) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(workout.name).font(.headline)
+                                Text(workout.exercises.map(\.name).formatted(.list(type: .and)))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityIdentifier("savedWorkout")
+                    }
+                    Button("Create Workout", systemImage: "plus") { isCreating = true }
+                } header: {
+                    Text("Saved workouts")
+                } footer: {
+                    if viewModel.saved.isEmpty {
+                        Text("Create a workout once, then start it whenever you like.")
+                    }
+                }
+                if viewModel.active == nil {
                     Section {
-                        Button("New Workout", systemImage: "plus") { isStarting = true }
-                            .font(.headline)
+                        Button("Quick Workout", systemImage: "bolt") {
+                            if let link = viewModel.startQuickWorkout() { path.append(link) }
+                        }
+                    } footer: {
+                        Text("For a one-off session. It's kept in History but can't be reused.")
                     }
                 }
                 if !viewModel.finished.isEmpty {
@@ -45,6 +69,12 @@ struct TodayView: View {
             }
             .navigationTitle("Today")
             .workoutDestinations(repository: repository)
+            .navigationDestination(for: SavedWorkoutLink.self) { link in
+                SavedWorkoutView(repository: repository, link: link) { started in
+                    // Replaces the saved workout's screen, so finishing returns to Today.
+                    path = NavigationPath([started])
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Picker("Weight unit", selection: $unit) {
@@ -54,10 +84,8 @@ struct TodayView: View {
                     .fixedSize()
                 }
             }
-            .sheet(isPresented: $isStarting) {
-                NewWorkoutView(savedNames: viewModel.savedNames) { name in
-                    if let link = viewModel.startWorkout(named: name) { path.append(link) }
-                }
+            .sheet(isPresented: $isCreating) {
+                SavedWorkoutEditorView(repository: repository) { viewModel.load() }
             }
             .errorAlert($viewModel.errorMessage)
             .onAppear { viewModel.load() }

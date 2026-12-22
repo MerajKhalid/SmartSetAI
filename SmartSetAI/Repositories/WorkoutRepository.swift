@@ -1,8 +1,26 @@
 import Foundation
 import SwiftData
 
+/// One exercise in a saved workout, as entered by the user.
+struct PlannedExercise: Equatable {
+    var name: String
+    var setCount: Int
+}
+
 /// Everything view models can do with saved workouts. Tests swap in one that can fail.
 protocol WorkoutRepository {
+    // MARK: Saved workouts
+
+    /// Workouts the user created to reuse, A to Z.
+    func savedWorkouts() throws -> [SavedWorkout]
+    func savedWorkout(id: PersistentIdentifier) throws -> SavedWorkout?
+    /// Creates a saved workout, or replaces the contents of an existing one if `id` is given.
+    func saveWorkout(
+        id: PersistentIdentifier?, name: String, exercises: [PlannedExercise]
+    ) throws
+    /// Deletes the plan only. Workouts already done from it stay in history.
+    func deleteSavedWorkout(id: PersistentIdentifier) throws
+
     // MARK: Workouts
 
     /// All workouts, newest first.
@@ -10,9 +28,11 @@ protocol WorkoutRepository {
     func workout(id: PersistentIdentifier) throws -> WorkoutSession?
     /// The workout in progress, if any.
     func activeWorkout() throws -> WorkoutSession?
-    /// Starts a workout. If there's an earlier one with the same name, its exercises are
-    /// copied in, with the last weights and reps filled in as sets still to do.
-    func startWorkout(named name: String, at date: Date) throws -> PersistentIdentifier
+    /// Starts a saved workout, with the last weights and reps filled in as sets still to do.
+    /// A nil id starts an empty quick workout.
+    func startWorkout(
+        fromSaved id: PersistentIdentifier?, at date: Date
+    ) throws -> PersistentIdentifier
     /// Ends a workout and removes the sets that weren't completed.
     func finishWorkout(id: PersistentIdentifier, at date: Date) throws
     func deleteWorkout(id: PersistentIdentifier) throws
@@ -36,19 +56,23 @@ protocol WorkoutRepository {
     func deleteSet(id: PersistentIdentifier) throws
     /// An exercise's completed sets across all workouts, oldest first.
     func completedSets(forExercise id: PersistentIdentifier) throws -> [ExerciseSet]
-    /// What was lifted last time: from the latest earlier workout of the same type that
-    /// includes this exercise, or else from any earlier workout.
+    /// What was lifted last time: from the latest time this saved workout was done with this
+    /// exercise, or else from any earlier workout.
     func previousSets(for entry: WorkoutExercise) throws -> [ExerciseSet]
 }
 
 enum WorkoutRepositoryError: LocalizedError {
     case emptyExerciseName
+    case emptyWorkoutName
+    case duplicateWorkoutName
     case workoutAlreadyActive
     case notFound
 
     var errorDescription: String? {
         switch self {
         case .emptyExerciseName: "Please enter an exercise name."
+        case .emptyWorkoutName: "Please enter a workout name."
+        case .duplicateWorkoutName: "You already have a saved workout with this name."
         case .workoutAlreadyActive: "Finish your current workout before starting another."
         case .notFound: "This item no longer exists."
         }

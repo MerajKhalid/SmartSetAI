@@ -30,34 +30,38 @@ final class WorkoutRepositoryTests: XCTestCase {
 
     // MARK: Workouts
 
-    func testStartingAWorkoutMakesItActive() throws {
-        let id = try repository.startWorkout(named: "  Push Day ", at: day1)
+    func testQuickWorkoutStartsEmptyAndActive() throws {
+        let id = try repository.startWorkout(fromSaved: nil, at: day1)
         let workout = try XCTUnwrap(repository.activeWorkout())
         XCTAssertEqual(workout.persistentModelID, id)
-        XCTAssertEqual(workout.name, "Push Day")
+        XCTAssertEqual(workout.name, "Quick Workout")
         XCTAssertEqual(workout.date, day1)
         XCTAssertNil(workout.endedAt)
+        XCTAssertTrue(workout.entries.isEmpty)
     }
 
-    func testBlankNameBecomesWorkout() throws {
-        let id = try repository.startWorkout(named: " ", at: day1)
-        XCTAssertEqual(try repository.workout(id: id)?.name, "Workout")
+    func testDoingAQuickWorkoutDoesNotMakeItReusable() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(60, 8)])])
+        XCTAssertTrue(try repository.savedWorkouts().isEmpty)
+        let next = try repository.startWorkout(fromSaved: nil, at: day2)
+        XCTAssertTrue(try entries(next).isEmpty)
     }
 
     func testOnlyOneWorkoutCanBeActive() throws {
-        _ = try repository.startWorkout(named: "Push Day", at: day1)
-        XCTAssertThrowsError(try repository.startWorkout(named: "Legs", at: day1))
+        _ = try repository.startWorkout(fromSaved: nil, at: day1)
+        XCTAssertThrowsError(try repository.startWorkout(fromSaved: nil, at: day1))
         XCTAssertEqual(try repository.workouts().count, 1)
     }
 
     func testTwoWorkoutsInOneDayNewestFirst() throws {
-        try repository.logWorkout("Morning", at: day1, [])
-        try repository.logWorkout("Evening", at: day1.addingTimeInterval(7200), [])
-        XCTAssertEqual(try repository.workouts().map(\.name), ["Evening", "Morning"])
+        let evening = day1.addingTimeInterval(7200)
+        try repository.logWorkout(at: day1, [])
+        try repository.logWorkout(at: evening, [])
+        XCTAssertEqual(try repository.workouts().map(\.date), [evening, day1])
     }
 
     func testFinishingRecordsTheTimeAndDropsSetsNotDone() throws {
-        let id = try repository.startWorkout(named: "Push Day", at: day1)
+        let id = try repository.startWorkout(fromSaved: nil, at: day1)
         try repository.addExercise(named: "Bench", toWorkout: id)
         let entry = try entries(id)[0]
         try repository.addSet(toEntry: entry.persistentModelID)
@@ -74,7 +78,7 @@ final class WorkoutRepositoryTests: XCTestCase {
     }
 
     func testDeletingAWorkoutDeletesItsContentsButKeepsTheExercise() throws {
-        let id = try repository.logWorkout("Push Day", at: day1, [("Bench", [(60, 8)])])
+        let id = try repository.logWorkout(at: day1, [("Bench", [(60, 8)])])
         try repository.deleteWorkout(id: id)
         XCTAssertTrue(try repository.workouts().isEmpty)
         XCTAssertTrue(try container.mainContext.fetch(FetchDescriptor<ExerciseSet>()).isEmpty)
@@ -82,44 +86,91 @@ final class WorkoutRepositoryTests: XCTestCase {
         XCTAssertEqual(try repository.exercises().map(\.name), ["Bench"])
     }
 
-    // MARK: Starting the same type again
+    // MARK: Saved workouts
 
-    func testSameTypeCopiesExercisesAndLastWeightsAsSetsToDo() throws {
-        try repository.logWorkout(
-            "Push Day", at: day1, [("Bench", [(60, 8), (62.5, 6)]), ("Dips", [(0, 12)])]
-        )
-        let id = try repository.startWorkout(named: "push day", at: day2)
-        XCTAssertEqual(try names(id), ["Bench", "Dips"])
-        let bench = try entries(id)[0].sortedSets
-        XCTAssertEqual(bench.map(\.weightKg), [60, 62.5])
-        XCTAssertEqual(bench.map(\.reps), [8, 6])
-        XCTAssertTrue(bench.allSatisfy { !$0.isCompleted })
+    func testCreatingASavedWorkoutLogsNothing() throws {
+        let id = try repository.createSaved("Push Day", [("Bench", 3), ("Dips", 2)])
+        let saved = try XCTUnwrap(repository.savedWorkout(id: id))
+        XCTAssertEqual(saved.sortedItems.map { $0.exercise?.name }, ["Bench", "Dips"])
+        XCTAssertEqual(saved.sortedItems.map(\.setCount), [3, 2])
+        XCTAssertTrue(try repository.workouts().isEmpty)
     }
 
-    func testDifferentTypeStartsEmpty() throws {
-        try repository.logWorkout("Push Day", at: day1, [("Bench", [(60, 8)])])
-        let id = try repository.startWorkout(named: "Legs", at: day2)
-        XCTAssertTrue(try entries(id).isEmpty)
+    func testSavedNamesMustBeFilledInAndUnique() throws {
+        let id = try repository.createSaved("Push Day", [("Bench", 3)])
+        XCTAssertThrowsError(try repository.createSaved("  ", [("Bench", 3)]))
+        XCTAssertThrowsError(try repository.createSaved("push day", [("Bench", 3)]))
+        XCTAssertEqual(try repository.savedWorkouts().count, 1)
+        // Saving a workout under its own name is fine.
+        XCTAssertNoThrow(try repository.saveWorkout(id: id, name: "Push Day", exercises: []))
+    }
+
+    func testEditingReplacesTheContents() throws {
+        let id = try repository.createSaved("Push Day", [("Bench", 3), ("Dips", 2)])
+        try repository.saveWorkout(
+            id: id, name: "Push A",
+            exercises: [PlannedExercise(name: "Dips", setCount: 4), PlannedExercise(name: "Fly", setCount: 1)]
+        )
+        let saved = try XCTUnwrap(repository.savedWorkouts().first)
+        XCTAssertEqual(try repository.savedWorkouts().count, 1)
+        XCTAssertEqual(saved.name, "Push A")
+        XCTAssertEqual(saved.sortedItems.map { $0.exercise?.name }, ["Dips", "Fly"])
+        XCTAssertEqual(saved.sortedItems.map(\.setCount), [4, 1])
+    }
+
+    func testDeletingASavedWorkoutKeepsItsHistory() throws {
+        let id = try repository.createSaved("Push Day", [("Bench", 1)])
+        try repository.logWorkout(from: id, at: day1, [("Bench", [(60, 8)])])
+        try repository.deleteSavedWorkout(id: id)
+        XCTAssertTrue(try repository.savedWorkouts().isEmpty)
+        XCTAssertEqual(try repository.workouts().map(\.name), ["Push Day"])
+        XCTAssertEqual(try repository.workouts().first?.sets.map(\.weightKg), [60])
+    }
+
+    func testFirstTimeStartsWithBlankSets() throws {
+        let saved = try repository.createSaved("Push Day", [("Bench", 3), ("Dips", 2)])
+        let id = try repository.startWorkout(fromSaved: saved, at: day1)
+        XCTAssertEqual(try repository.workout(id: id)?.name, "Push Day")
+        XCTAssertEqual(try names(id), ["Bench", "Dips"])
+        XCTAssertEqual(try entries(id).map { $0.sortedSets.map(\.reps) }, [[0, 0, 0], [0, 0]])
+    }
+
+    func testNextTimeFillsInLastWeightsAsSetsToDo() throws {
+        let saved = try repository.createSaved("Push Day", [("Bench", 3)])
+        try repository.logWorkout(from: saved, at: day1, [("Bench", [(60, 8), (62.5, 6)])])
+        let id = try repository.startWorkout(fromSaved: saved, at: day2)
+        let sets = try entries(id)[0].sortedSets
+        XCTAssertEqual(sets.map(\.weightKg), [60, 62.5, 62.5])
+        XCTAssertEqual(sets.map(\.reps), [8, 6, 6])
+        XCTAssertTrue(sets.allSatisfy { !$0.isCompleted })
+    }
+
+    func testChangesDuringAWorkoutDoNotChangeTheSavedOne() throws {
+        let saved = try repository.createSaved("Push Day", [("Bench", 1)])
+        try repository.logWorkout(from: saved, at: day1, [("Bench", [(60, 8)]), ("Curl", [(10, 8)])])
+        let id = try repository.startWorkout(fromSaved: saved, at: day2)
+        XCTAssertEqual(try names(id), ["Bench"])
     }
 
     func testSkippedExerciseIsStillRememberedNextTime() throws {
-        try repository.logWorkout("Push Day", at: day1, [("Bench", [(60, 8)])])
-        let skipped = try repository.startWorkout(named: "Push Day", at: day2)
-        try repository.finishWorkout(id: skipped, at: day2)
-        let id = try repository.startWorkout(named: "Push Day", at: day3)
+        let saved = try repository.createSaved("Push Day", [("Bench", 1)])
+        try repository.logWorkout(from: saved, at: day1, [("Bench", [(60, 8)])])
+        try repository.logWorkout(from: saved, at: day2, [])
+        let id = try repository.startWorkout(fromSaved: saved, at: day3)
         XCTAssertEqual(try entries(id)[0].sortedSets.map(\.weightKg), [60])
     }
 
-    func testLastTimePrefersTheSameTypeOverANewerWorkout() throws {
-        try repository.logWorkout("Heavy", at: day1, [("Bench", [(100, 3)])])
-        try repository.logWorkout("Light", at: day2, [("Bench", [(50, 15)])])
-        let id = try repository.startWorkout(named: "Heavy", at: day3)
+    func testLastTimePrefersTheSameSavedWorkoutOverANewerOne() throws {
+        let heavy = try repository.createSaved("Heavy", [("Bench", 1)])
+        try repository.logWorkout(from: heavy, at: day1, [("Bench", [(100, 3)])])
+        try repository.logWorkout(at: day2, [("Bench", [(50, 15)])])
+        let id = try repository.startWorkout(fromSaved: heavy, at: day3)
         XCTAssertEqual(try repository.previousSets(for: entries(id)[0]).map(\.weightKg), [100])
     }
 
-    func testAddedExerciseUsesWeightsFromOtherWorkoutTypes() throws {
-        try repository.logWorkout("Push Day", at: day1, [("Bench", [(60, 8)])])
-        let id = try repository.startWorkout(named: "Full Body", at: day2)
+    func testLastTimeFallsBackToOtherWorkouts() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(60, 8)])])
+        let id = try repository.startWorkout(fromSaved: nil, at: day2)
         try repository.addExercise(named: "bench", toWorkout: id)
         XCTAssertEqual(try entries(id)[0].sortedSets.map(\.weightKg), [60])
     }
@@ -127,7 +178,7 @@ final class WorkoutRepositoryTests: XCTestCase {
     // MARK: Exercises and sets
 
     func testExerciseNamesIgnoreCaseAndSpacesAndAreAddedOnce() throws {
-        let id = try repository.startWorkout(named: "Push Day", at: day1)
+        let id = try repository.startWorkout(fromSaved: nil, at: day1)
         try repository.addExercise(named: "Bench Press", toWorkout: id)
         try repository.addExercise(named: " bench press ", toWorkout: id)
         XCTAssertEqual(try names(id), ["Bench Press"])
@@ -135,18 +186,18 @@ final class WorkoutRepositoryTests: XCTestCase {
     }
 
     func testBlankExerciseNameIsRejected() throws {
-        let id = try repository.startWorkout(named: "Push Day", at: day1)
+        let id = try repository.startWorkout(fromSaved: nil, at: day1)
         XCTAssertThrowsError(try repository.addExercise(named: "  ", toWorkout: id))
         XCTAssertTrue(try repository.exercises().isEmpty)
     }
 
     func testExercisesAreSortedByName() throws {
-        try repository.logWorkout("A", at: day1, [("Squat", []), ("bench", []), ("Deadlift", [])])
+        try repository.logWorkout(at: day1, [("Squat", []), ("bench", []), ("Deadlift", [])])
         XCTAssertEqual(try repository.exercises().map(\.name), ["bench", "Deadlift", "Squat"])
     }
 
     func testNewExerciseGetsOneBlankSetAndAddSetCopiesTheOneAbove() throws {
-        let id = try repository.startWorkout(named: "Push Day", at: day1)
+        let id = try repository.startWorkout(fromSaved: nil, at: day1)
         try repository.addExercise(named: "Bench", toWorkout: id)
         let entry = try entries(id)[0]
         XCTAssertEqual(entry.sortedSets.map(\.reps), [0])
@@ -162,7 +213,7 @@ final class WorkoutRepositoryTests: XCTestCase {
     }
 
     func testDeletingASetKeepsTheWorkoutAndExercise() throws {
-        let id = try repository.logWorkout("Push Day", at: day1, [("Bench", [(60, 8)])])
+        let id = try repository.logWorkout(at: day1, [("Bench", [(60, 8)])])
         try repository.deleteSet(id: entries(id)[0].sortedSets[0].persistentModelID)
         XCTAssertEqual(try names(id), ["Bench"])
         XCTAssertTrue(try entries(id)[0].sortedSets.isEmpty)
@@ -170,7 +221,7 @@ final class WorkoutRepositoryTests: XCTestCase {
 
     func testRemovingAnExerciseRemovesOnlyItsSets() throws {
         let id = try repository.logWorkout(
-            "Push Day", at: day1, [("Bench", [(60, 8)]), ("Dips", [(0, 12)])]
+            at: day1, [("Bench", [(60, 8)]), ("Dips", [(0, 12)])]
         )
         try repository.removeEntry(id: entries(id)[0].persistentModelID)
         XCTAssertEqual(try names(id), ["Dips"])
@@ -178,9 +229,9 @@ final class WorkoutRepositoryTests: XCTestCase {
     }
 
     func testCompletedSetsAreOldestFirstAndLeaveOutSetsToDo() throws {
-        try repository.logWorkout("B", at: day2, [("Bench", [(70, 5), (72, 5)])])
-        try repository.logWorkout("A", at: day1, [("Bench", [(60, 8)])])
-        _ = try repository.startWorkout(named: "B", at: day3)
+        try repository.logWorkout(at: day2, [("Bench", [(70, 5), (72, 5)])])
+        try repository.logWorkout(at: day1, [("Bench", [(60, 8)])])
+        _ = try repository.startWorkout(fromSaved: nil, at: day3)
         let bench = try XCTUnwrap(repository.exercises().first)
         XCTAssertEqual(
             try repository.completedSets(forExercise: bench.persistentModelID).map(\.weightKg),

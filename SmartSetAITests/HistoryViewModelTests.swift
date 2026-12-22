@@ -11,15 +11,15 @@ final class HistoryViewModelTests: XCTestCase {
     }
 
     func testFinishedWorkoutsAreSummarizedNewestFirst() throws {
-        try repository.logWorkout("Legs", at: day1, [("Squat", [(100, 5)])])
+        try repository.logWorkout(from: repository.createSaved("Legs", [("Squat", 1)]), at: day1, [("Squat", [(100, 5)])])
         try repository.logWorkout(
-            "Pull Day", at: day1.addingTimeInterval(86_400),
+            at: day1.addingTimeInterval(86_400),
             [("Row", [(50, 8), (50, 8)]), ("Curl", [(12, 10)])]
         )
-        _ = try repository.startWorkout(named: "Push Day", at: day1.addingTimeInterval(2 * 86_400))
+        _ = try repository.startWorkout(fromSaved: nil, at: day1.addingTimeInterval(2 * 86_400))
         let viewModel = HistoryViewModel(repository: repository)
         viewModel.load()
-        XCTAssertEqual(viewModel.workouts.map(\.name), ["Pull Day", "Legs"])
+        XCTAssertEqual(viewModel.workouts.map(\.name), ["Quick Workout", "Legs"])
         XCTAssertEqual(viewModel.workouts.map(\.setCount), [3, 1])
         XCTAssertEqual(viewModel.workouts.map(\.exerciseNames), [["Row", "Curl"], ["Squat"]])
         XCTAssertEqual(viewModel.workouts.map(\.duration), [3600, 3600])

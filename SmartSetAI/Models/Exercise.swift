@@ -12,6 +12,9 @@ final class Exercise {
     @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.exercise)
     var entries: [WorkoutExercise] = []
 
+    @Relationship(deleteRule: .cascade, inverse: \SavedWorkoutExercise.exercise)
+    var savedItems: [SavedWorkoutExercise] = []
+
     init(name: String, createdAt: Date = .now) {
         self.name = name
         self.createdAt = createdAt

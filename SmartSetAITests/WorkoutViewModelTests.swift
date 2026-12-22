@@ -14,7 +14,7 @@ final class WorkoutViewModelTests: XCTestCase {
     private func makeViewModel(
         unit: WeightUnit = .kg, locale: String = "en_US"
     ) throws -> WorkoutViewModel {
-        let id = try repository.startWorkout(named: "Push Day", at: start)
+        let id = try repository.startWorkout(fromSaved: nil, at: start)
         let viewModel = WorkoutViewModel(
             repository: repository, workout: WorkoutLink(id: id),
             locale: Locale(identifier: locale), now: { [start] in start.addingTimeInterval(2700) }
@@ -122,7 +122,7 @@ final class WorkoutViewModelTests: XCTestCase {
 
     func testLastTimeStaysVisibleAfterChangingTheWeight() throws {
         try repository.logWorkout(
-            "Push Day", at: start.addingTimeInterval(-7 * 86_400), [("Bench", [(60, 8)])]
+            at: start.addingTimeInterval(-7 * 86_400), [("Bench", [(60, 8)])]
         )
         let viewModel = try makeViewModel()
         XCTAssertEqual(try firstSet(viewModel).weightText, "60")

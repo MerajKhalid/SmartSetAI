@@ -6,7 +6,12 @@ struct ExerciseLink: Hashable {
     let name: String
 }
 
-/// Identifies the workout to open.
+/// Identifies the workout in progress or in history to open.
 struct WorkoutLink: Hashable {
+    let id: PersistentIdentifier
+}
+
+/// Identifies the saved workout to open.
+struct SavedWorkoutLink: Hashable {
     let id: PersistentIdentifier
 }
