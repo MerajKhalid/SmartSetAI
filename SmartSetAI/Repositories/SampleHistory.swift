@@ -10,6 +10,10 @@ enum SampleHistory {
     static func add(to repository: any WorkoutRepository, now: Date = .now) throws {
         let calendar = Calendar.current
         let evening = calendar.startOfDay(for: now).addingTimeInterval(18 * 3600)
+        // For the calendar: a workout last year, and later on a second one on the same day.
+        if let lastYear = calendar.date(byAdding: .year, value: -1, to: evening) {
+            try log([("Deadlift", 135, 5)], named: "Pull Day", at: lastYear, in: repository)
+        }
         for index in 0..<42 {
             let daysAgo = (41 - index) * 7 / 2 + 1
             guard let date = calendar.date(byAdding: .day, value: -daysAgo, to: evening) else { continue }
@@ -20,6 +24,9 @@ enum SampleHistory {
             let day = index.isMultiple(of: 2)
                 ? [("Barbell Squat", 185 + step * 10, 5), ("Leg Press", 270 + step * 10, 10)]
                 : [("Bench Press", 95 + step * 5, 8), ("Pushups", 0, 10 + index / 4)]
+            if index == 41 {
+                try log([("Plank", 0, 1)], named: "Core", at: date - 10 * 3600, in: repository)
+            }
             try log(day, named: index.isMultiple(of: 2) ? "Leg Day" : "Push Day", at: date, in: repository)
         }
     }

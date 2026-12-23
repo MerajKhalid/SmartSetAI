@@ -7,7 +7,7 @@ struct FinishedWorkoutCard: View {
     var body: some View {
         Button(action: onOpen) {
             HStack(spacing: Theme.Space.l) {
-                WorkoutSummaryRow(summary: workout, showsDate: false)
+                WorkoutSummaryRow(summary: workout)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 Image(systemName: "checkmark.circle.fill")

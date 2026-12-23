@@ -61,7 +61,7 @@ final class SmartSetAIUITests: XCTestCase {
 
         // A past workout can be opened but not started again.
         app.tabBars.buttons["History"].tap()
-        let past = app.buttons["workoutRow"].firstMatch
+        let past = app.buttons["workoutDay"].firstMatch
         XCTAssertTrue(past.waitForExistence(timeout: 10))
         past.tap()
         XCTAssertTrue(app.textFields["Weight, Bench set 1"].waitForExistence(timeout: 10))
@@ -328,6 +328,11 @@ final class SmartSetAIUITests: XCTestCase {
         field.tap()
         field.typeText("I did 8 at 135")
         app.buttons["Send"].tap()
+        let answer = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Coach: Does this'")
+        ).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 10))
+        attachScreenshot("coach-typing")
         let log = app.buttons["Log"]
         XCTAssertTrue(log.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["135 lb × 8"].exists)
@@ -593,10 +598,38 @@ final class SmartSetAIUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-sampleHistory", "-weightUnit", "lb"]
         app.launch()
         app.tabBars.buttons["History"].tap()
-        let latest = app.buttons["workoutRow"].firstMatch
+        // Yesterday had two workouts, so it asks which one.
+        let latest = app.buttons.matching(
+            NSPredicate(format: "identifier == 'workoutDay' AND label CONTAINS 'Core'")
+        ).firstMatch
         XCTAssertTrue(latest.waitForExistence(timeout: 10))
         attachScreenshot("history")
+        app.buttons["Year"].tap()
+        let lastYear = String(Calendar.current.component(.year, from: .now) - 1)
+        XCTAssertTrue(app.buttons[lastYear].waitForExistence(timeout: 10))
+        attachScreenshot("history-years")
+        app.buttons[lastYear].tap()
+        let old = app.buttons["workoutDay"].firstMatch
+        XCTAssertTrue(latest.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(old.waitForExistence(timeout: 10))
+        attachScreenshot("history-last-year")
+        // A day with one workout opens it directly.
+        old.tap()
+        XCTAssertTrue(app.staticTexts["Deadlift"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(old.waitForExistence(timeout: 10))
+        waitUntilStill(old)
+        app.buttons["Year"].tap()
+        app.buttons[String(Calendar.current.component(.year, from: .now))].tap()
+        XCTAssertTrue(latest.waitForExistence(timeout: 10))
+        waitUntilStill(latest)
         latest.tap()
+        let pushDay = app.buttons.matching(
+            NSPredicate(format: "identifier != 'workoutDay' AND label BEGINSWITH 'Push Day'")
+        ).firstMatch
+        XCTAssertTrue(pushDay.waitForExistence(timeout: 10))
+        attachScreenshot("history-two-workouts")
+        pushDay.tap()
 
         // The latest is a Push Day, whose bench press has a weight and pushups don't.
         let bench = app.staticTexts["Bench Press"].firstMatch

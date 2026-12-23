@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HistoryView: View {
     @State private var viewModel: HistoryViewModel
+    @State private var path = NavigationPath()
     @Namespace private var zoom
     private let repository: any WorkoutRepository
 
@@ -11,22 +12,16 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
                     ScreenHeader(title: "History")
-                    if !viewModel.workouts.isEmpty { WeeksCard(weeks: viewModel.weeks) }
-                    ForEach(viewModel.months) { month in
-                        SectionHeader("\(month.start, format: .dateTime.month(.wide).year())")
-                            .accessibilityAddTraits(.isHeader)
-                            .padding(.top, Theme.Space.l)
-                        ForEach(month.workouts) { workout in
-                            NavigationLink(value: WorkoutLink(id: workout.id)) {
-                                WorkoutSummaryRow(summary: workout, showsDate: true).card()
+                    if !viewModel.workouts.isEmpty {
+                        YearPicker(years: viewModel.years, year: $viewModel.year)
+                        ForEach(viewModel.months) { month in
+                            MonthCard(month: month, weekdays: viewModel.weekdays, zoom: zoom) {
+                                path.append(WorkoutLink(id: $0.id))
                             }
-                            .buttonStyle(.card)
-                            .accessibilityIdentifier("workoutRow")
-                            .zoomSource(id: workout.id, in: zoom)
                         }
                     }
                 }

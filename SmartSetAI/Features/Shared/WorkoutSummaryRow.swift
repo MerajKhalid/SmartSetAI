@@ -2,16 +2,11 @@ import SwiftUI
 
 struct WorkoutSummaryRow: View {
     let summary: WorkoutSummary
-    let showsDate: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Text(summary.name).font(.title3.bold())
-                if showsDate {
-                    Text(summary.startedAt, format: .dateTime.weekday(.wide).month().day())
-                        .font(.subheadline.weight(.semibold))
-                }
                 if !summary.exerciseNames.isEmpty {
                     Text(summary.exerciseNames.formatted(.list(type: .and)))
                         .font(.subheadline)
