@@ -35,7 +35,7 @@ struct DayCell: View {
 
     private var filled: some View {
         number
-            .fontWeight(.bold)
+            .bold()
             .foregroundStyle(.onAccent)
             .background {
                 // One circle per workout, on top of each other, so each can grow into its screen.

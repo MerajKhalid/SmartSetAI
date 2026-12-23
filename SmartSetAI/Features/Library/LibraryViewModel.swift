@@ -25,7 +25,7 @@ final class LibraryViewModel {
     var isFiltering: Bool { activeFilterCount > 0 }
 
     var activeFilterCount: Int {
-        [muscle != nil, onlyAvailable].filter { $0 }.count
+        [muscle != nil, onlyAvailable].count { $0 }
     }
 
     func results(available: AvailableEquipment) -> [LibraryExercise] {

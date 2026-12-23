@@ -2,14 +2,10 @@ import SwiftUI
 
 /// Half of a tilted orbit, thin at both ends and thickest near the far one. It grows with `progress`.
 /// The other half is the same shape turned upside down.
+@Animatable
 struct SwooshLine: Shape {
     var progress: CGFloat
-    let thickness: CGFloat
-
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
+    @AnimatableIgnored var thickness: CGFloat
 
     private static let start = -100.0
     private static let end = 14.0

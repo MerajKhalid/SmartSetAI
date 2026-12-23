@@ -64,6 +64,8 @@ struct SmartSetAIApp: App {
     var body: some Scene {
         WindowGroup {
             content
+                // VoiceOver shouldn't read what the splash screen covers.
+                .accessibilityHidden(showsSplash)
                 .overlay {
                     if showsSplash {
                         SplashView { showsSplash = false }

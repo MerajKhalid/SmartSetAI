@@ -25,7 +25,7 @@ struct CoachView: View {
                 }
             }
             .background(Backdrop())
-            .screenTitle("Coach", symbol: Image("Beebo"))
+            .screenTitle("Coach", symbol: Image(.beebo))
             .errorAlert($viewModel.errorMessage)
             .onAppear { viewModel.load() }
             .onChange(of: reduceMotion, initial: true) {

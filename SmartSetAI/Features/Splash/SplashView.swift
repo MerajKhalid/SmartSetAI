@@ -19,20 +19,21 @@ struct SplashView: View {
     }
 
     var body: some View {
-        GeometryReader { screen in
-            SplashLogo(
-                showsName: showsName, rise: rise, isHappy: isHappy, line: line,
-                width: min(screen.size.width - 2 * Theme.Space.l, 520)
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Button(action: finish) {
+            GeometryReader { screen in
+                SplashLogo(
+                    showsName: showsName, rise: rise, isHappy: isHappy, line: line,
+                    width: min(screen.size.width - 2 * Theme.Space.l, 520)
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .background(Color.splashBackground)
+            .contentShape(.rect)
         }
-        .background(Color.splashBackground)
+        .buttonStyle(.plain)
         .ignoresSafeArea()
-        .contentShape(.rect)
-        .onTapGesture(perform: finish)
-        .accessibilityElement()
         .accessibilityLabel("SmartSetAI")
-        .accessibilityAddTraits(.isImage)
+        .accessibilityHint("Skips to the app")
         .accessibilityIdentifier("splash")
         // iOS can start the app in the background, where nobody would see this.
         .task(id: scenePhase == .active) {

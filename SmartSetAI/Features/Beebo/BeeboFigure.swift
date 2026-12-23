@@ -15,6 +15,7 @@ struct BeeboFigure: View, Animatable {
 
     static let size = CGSize(width: 280, height: 240)
 
+    // By hand, as @Animatable can't contain another type that uses it.
     var animatableData: BeeboPose.AnimatableData {
         get { pose.animatableData }
         set { pose.animatableData = newValue }
