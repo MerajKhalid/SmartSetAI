@@ -61,6 +61,8 @@ struct WorkoutView: View {
         .sensoryFeedback(trigger: viewModel.completedSetCount) { old, new in
             new > old ? .success : nil
         }
+        // On top of the usual one, so a record feels stronger.
+        .sensoryFeedback(.impact(weight: .heavy), trigger: viewModel.recordCount)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // Hidden while typing, where the keyboard leaves little room.
             if viewModel.isActive, focus == nil, let rest = restTimer.rest {
@@ -144,7 +146,7 @@ struct WorkoutView: View {
             if !entry.sets.isEmpty {
                 SetHeaderRow(unit: viewModel.unit, usesBodyWeight: entry.usesBodyWeight)
             }
-            ForEach(Array(entry.sets.enumerated()), id: \.element.id) { index, set in
+            ForEach(entry.sets.enumerated(), id: \.element.id) { index, set in
                 SetEditorRow(
                     number: index + 1, exerciseName: entry.exercise.name,
                     set: set, isNext: set.id == viewModel.nextSetID, viewModel: viewModel, focus: $focus

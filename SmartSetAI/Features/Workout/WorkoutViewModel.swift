@@ -63,6 +63,8 @@ final class WorkoutViewModel {
     /// True once the workout no longer exists, so its screen should close.
     private(set) var isGone = false
     private(set) var unit = WeightUnit.kg
+    /// Goes up when a set is marked done with more weight than ever before.
+    private(set) var recordCount = 0
     /// Nil when suggestions are turned off.
     @ObservationIgnored private var repRange: RepRange?
     var errorMessage: String?
@@ -97,7 +99,7 @@ final class WorkoutViewModel {
     var completedSetCount: Int { setCount - unfinishedSetCount }
 
     var unfinishedSetCount: Int {
-        entries.flatMap(\.sets).filter { !$0.isCompleted }.count
+        entries.flatMap(\.sets).count { !$0.isCompleted }
     }
 
     /// The first set still to do, so its row can stand out.
@@ -207,7 +209,21 @@ final class WorkoutViewModel {
                 missing = set.missingField
             }
         }
+        if isRecord(id) { recordCount += 1 }
         return missing
+    }
+
+    /// Only decides whether to vibrate, so if history can't be read it's simply not a record.
+    private func isRecord(_ id: PersistentIdentifier) -> Bool {
+        guard let entry = entries.first(where: { $0.sets.contains { $0.id == id } }),
+              let set = entry.sets.first(where: { $0.id == id }), set.isCompleted,
+              let weightKg = set.weightKg,
+              let sets = try? repository.completedSets(forExercise: entry.exercise.id)
+        else { return false }
+        let others = sets.filter { $0.persistentModelID != id }.map(\.weightKg)
+        return PersonalRecord.isRecord(
+            weightKg: weightKg, exerciseName: entry.exercise.name, otherWeightsKg: others
+        )
     }
 
     // MARK: - Form check

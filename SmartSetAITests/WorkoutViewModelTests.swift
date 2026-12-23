@@ -74,6 +74,22 @@ final class WorkoutViewModelTests: XCTestCase {
         XCTAssertTrue(try firstSet(viewModel).isCompleted)
     }
 
+    func testMarkingARecordDoneIsNoticedOnce() throws {
+        try repository.logWorkout(at: start.addingTimeInterval(-86_400), [("Bench", [(60, 8)])])
+        let viewModel = try makeViewModel()
+        let id = try firstSet(viewModel).id
+        try fill(viewModel, weight: "60", reps: "8")
+        viewModel.toggleCompleted(set: id)
+        XCTAssertEqual(viewModel.recordCount, 0)
+        viewModel.toggleCompleted(set: id)
+        try fill(viewModel, weight: "62.5", reps: "8")
+        viewModel.toggleCompleted(set: id)
+        XCTAssertEqual(viewModel.recordCount, 1)
+        // Unmarking it isn't another record.
+        viewModel.toggleCompleted(set: id)
+        XCTAssertEqual(viewModel.recordCount, 1)
+    }
+
     func testBodyWeightSquatOnlyAsksForReps() throws {
         let viewModel = try makeViewModel()
         viewModel.addExercise(named: "Bodyweight Squat")
