@@ -17,8 +17,8 @@ the Stoic app, at the user's request; its artwork and wording aren't used.
 | Backdrop | One flat, teal-tinted color over the whole screen, with a faint weight plate pressed into it |
 | Main card | One per screen: solid deep teal with weight plate rings, white text and a white button |
 | Cards | Each thing gets its own card with space around it, and its own symbol in a teal circle |
-| Titles | Large and centered at the top of a main screen |
-| Movement | A screen grows out of the card that opened it. Green sweeps across a finished set. Nothing bounces, pulses or shrinks for show |
+| Titles | Wide and bold in the top bar, next to the buttons, with the screen's symbol in a teal circle |
+| Movement | A screen grows out of the card that opened it. Green sweeps across a finished set. Nothing bounces, pulses or shrinks for show, except Beebo |
 | Tab bar | Floating, and shrinks while scrolling down |
 | Numbers | Bold and wide, with digits of equal width. Weight, reps and timers are the largest things on a screen |
 | Everything else | System text styles, secondary gray for details |
@@ -43,6 +43,14 @@ white, so light mode uses darker versions of both.
 - History is a calendar: a dropdown for the year, then one card per month, newest first.
 - A day with a workout is a solid teal circle, and grows into the workout when tapped. Two dots mean two workouts, and tapping asks which one.
 - Other days are plain and can't be tapped. Today has a ring.
+
+## Beebo
+
+- The coach is Beebo, a small robot based on a picture the user made. He's drawn in code (`Features/Beebo`), so he can move.
+- He stays above the chat: he lifts to say hello and when something is saved, holds his chin while thinking, gestures while his reply is typed, and naps when the AI isn't available.
+- He's the one thing that moves for show, and only while thinking or talking. Otherwise he just blinks. With Reduce Motion he stands still.
+- He's the app icon too. `scripts/make-app-icon.sh` draws it again after a change.
+- His colors are his own and the same in light and dark mode.
 
 ## Watch
 
