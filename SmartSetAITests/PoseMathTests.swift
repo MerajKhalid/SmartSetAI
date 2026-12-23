@@ -15,17 +15,6 @@ final class PoseMathTests: XCTestCase {
         ])
     }
 
-    func testAngles() throws {
-        let vertex = point(0, 0)
-        for (other, expected) in [
-            (point(0, 2), 90.0), (point(-3, 0), 180), (point(1, 1), 45), (point(5, 0), 0),
-        ] {
-            let angle = try XCTUnwrap(PoseMath.angle(point(1, 0), at: vertex, other))
-            XCTAssertEqual(angle, expected, accuracy: 0.0001)
-        }
-        XCTAssertNil(PoseMath.angle(vertex, at: vertex, point(1, 0)))
-    }
-
     func testTilt() throws {
         for (height, expected) in [(0.2, 90.0), (0.1, 30), (0, 0), (-0.1, -30)] {
             let tilt = try XCTUnwrap(PoseMath.tilt(height: height, length: 0.2))
@@ -36,14 +25,27 @@ final class PoseMathTests: XCTestCase {
         XCTAssertNil(PoseMath.tilt(height: 0.1, length: 0))
     }
 
-    func testLegMeasurements() throws {
-        let pose = legs(hipY: 0.5)
+    func testHeights() throws {
+        var pose = legs(hipY: 0.5)
         XCTAssertEqual(try XCTUnwrap(PoseMath.thighHeight(pose)), 0.2, accuracy: 0.0001)
-        XCTAssertEqual(try XCTUnwrap(PoseMath.shinHeight(pose)), 0.2, accuracy: 0.0001)
-        XCTAssertEqual(try XCTUnwrap(PoseMath.kneeSpread(pose)), 1, accuracy: 0.0001)
-        let caved = legs(hipY: 0.3, kneeHalfWidth: 0.05)
-        XCTAssertEqual(try XCTUnwrap(PoseMath.thighHeight(caved)), 0, accuracy: 0.0001)
-        XCTAssertEqual(try XCTUnwrap(PoseMath.kneeSpread(caved)), 0.5, accuracy: 0.0001)
+        XCTAssertNil(PoseMath.torsoHeight(pose))
+        pose.joints[.neck] = point(0.25, 0.75)
+        XCTAssertEqual(try XCTUnwrap(PoseMath.torsoHeight(pose)), 0.25, accuracy: 0.0001)
+    }
+
+    func testKneesIn() {
+        // Hips are 0.1 apart and ankles 0.2.
+        XCTAssertEqual(PoseMath.kneesAreIn(legs(hipY: 0.3, kneeHalfWidth: 0.1)), false)
+        XCTAssertEqual(PoseMath.kneesAreIn(legs(hipY: 0.3, kneeHalfWidth: 0.04)), true)
+
+        var narrowStance = legs(hipY: 0.3, kneeHalfWidth: 0.04)
+        narrowStance.joints[.leftAnkle]?.x = 0.29
+        narrowStance.joints[.rightAnkle]?.x = 0.21
+        XCTAssertEqual(PoseMath.kneesAreIn(narrowStance), false)
+
+        var feetCutOff = legs(hipY: 0.3, kneeHalfWidth: 0.04)
+        feetCutOff.joints[.leftAnkle] = nil
+        XCTAssertEqual(PoseMath.kneesAreIn(feetCutOff), true)
     }
 
     func testMissingAndUncertainJointsAreNotMeasured() {
@@ -51,9 +53,7 @@ final class PoseMathTests: XCTestCase {
         pose.joints[.leftKnee]?.confidence = 0.1
         XCTAssertNil(pose[.leftKnee])
         XCTAssertNil(PoseMath.thighHeight(pose))
-        XCTAssertNil(PoseMath.kneeSpread(pose))
-        pose.joints[.leftHip] = nil
-        XCTAssertNil(PoseMath.thighHeight(pose))
+        XCTAssertNil(PoseMath.kneesAreIn(pose))
     }
 
     func testPosesCanBeSavedAndReadBack() throws {
