@@ -57,7 +57,7 @@ struct ProgressChart: View {
                         .lineStyle(StrokeStyle(lineWidth: 1))
                 }
             }
-            .foregroundStyle(.blue)
+            .foregroundStyle(.accent)
             .chartYScale(domain: yDomain)
             .chartXScale(domain: xDomain)
             .chartXAxis {

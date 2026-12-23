@@ -94,6 +94,6 @@ struct NeedsEquipmentLabel: View {
     var body: some View {
         Label(equipment.needsText, systemImage: "exclamationmark.triangle")
             .font(.subheadline)
-            .foregroundStyle(.orange)
+            .foregroundStyle(.warning)
     }
 }

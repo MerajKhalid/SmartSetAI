@@ -57,7 +57,7 @@ struct SetEditorRow: View {
             } label: {
                 Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(set.isCompleted ? .green : .secondary)
+                    .foregroundStyle(set.isCompleted ? Color.done : Color.secondary)
                     .frame(width: Column.done, height: 36)
             }
             // Without this, tapping anywhere in the row would press the button.

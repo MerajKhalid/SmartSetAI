@@ -62,7 +62,7 @@ struct WorkoutStatus: View {
             Spacer()
             if let rest = model.rest {
                 Text(timerInterval: rest, countsDown: true)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.accent)
                     .multilineTextAlignment(.trailing)
                     .accessibilityLabel("Rest")
             }

@@ -1,0 +1,25 @@
+import SwiftUI
+
+/// Sizes shared by the iPhone app, the Watch app and the widgets. Colors are in
+/// Design.xcassets, and Xcode turns them into `.accent`, `.onAccent`, `.done` and `.warning`.
+enum Theme {
+    static let radius: CGFloat = 12
+    static let minTapSize: CGFloat = 44
+
+    enum Space {
+        static let xs: CGFloat = 4
+        static let s: CGFloat = 8
+        static let m: CGFloat = 12
+        static let l: CGFloat = 16
+        static let xl: CGFloat = 24
+    }
+}
+
+/// Built on system text styles, so they follow the user's text size.
+extension Font {
+    /// The one number a screen is about.
+    static let hero = Font.system(.largeTitle, design: .rounded, weight: .bold)
+        .scaled(by: 1.4).monospacedDigit()
+    /// Other numbers that should stand out.
+    static let figure = Font.system(.title2, design: .rounded, weight: .bold).monospacedDigit()
+}

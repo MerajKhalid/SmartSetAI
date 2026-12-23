@@ -8,7 +8,7 @@ struct WorkoutTimer: View {
     var body: some View {
         Text(timerInterval: startedAt...Date.distantFuture, countsDown: false)
             .monospacedDigit()
-            .foregroundStyle(.blue)
+            .foregroundStyle(.accent)
             .accessibilityIdentifier("workoutTimer")
     }
 }

@@ -23,10 +23,12 @@ enum WeightUnit: String, CaseIterable, Identifiable, Codable {
 
     /// For example "135 lb". Two decimals by default, so 1.25 kg plates display exactly.
     func format(kg: Double, maxDecimals: Int = 2, locale: Locale = .current) -> String {
-        let number = fromKg(kg).formatted(
-            .number.precision(.fractionLength(0...maxDecimals)).locale(locale)
-        )
-        return "\(number) \(rawValue)"
+        "\(number(kg: kg, maxDecimals: maxDecimals, locale: locale)) \(rawValue)"
+    }
+
+    /// The same without the unit, for when that's shown separately.
+    func number(kg: Double, maxDecimals: Int = 2, locale: Locale = .current) -> String {
+        fromKg(kg).formatted(.number.precision(.fractionLength(0...maxDecimals)).locale(locale))
     }
 
     /// Just the number, without "1,000" separators, for showing in a text field.

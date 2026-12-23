@@ -66,7 +66,7 @@ private struct NextWorkoutView: View {
 
     private func message(_ title: String, detail: String, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: symbol).font(.title2).foregroundStyle(.blue)
+            Image(systemName: symbol).font(.title2).foregroundStyle(.accent)
             Spacer()
             Text(title).font(.headline)
             Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
@@ -85,7 +85,7 @@ private struct NextWorkoutView: View {
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .padding(.horizontal, 8)
-                            .background(.blue.opacity(0.2), in: .rect(cornerRadius: 10))
+                            .background(.accent.opacity(0.2), in: .rect(cornerRadius: Theme.radius))
                     }
                     .accessibilityLabel("Start \(workout.name)")
                 }

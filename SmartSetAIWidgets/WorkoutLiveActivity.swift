@@ -30,14 +30,14 @@ struct WorkoutLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: context.isResting ? "timer" : "dumbbell.fill")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.accent)
             } compactTrailing: {
                 ActivityClock(context: context)
                     // A timer otherwise takes all the width it can get.
                     .frame(maxWidth: 52)
             } minimal: {
                 Image(systemName: context.isResting ? "timer" : "dumbbell.fill")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.accent)
             }
             .widgetURL(AppLink.continueWorkout.url)
         }

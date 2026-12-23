@@ -8,7 +8,7 @@ struct CoachMessageView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(message.text)
                 .padding(12)
-                .foregroundStyle(isUser ? Color.white : Color.primary)
+                .foregroundStyle(isUser ? Color.onAccent : Color.primary)
                 .background(
                     isUser ? Color.accentColor : Color(.secondarySystemBackground),
                     in: .rect(cornerRadius: 16)
@@ -78,7 +78,7 @@ struct CoachCardView: View {
                 if before != nil, let missing = viewModel.missingEquipment(for: exercise.name) {
                     Label(missing.needsText, systemImage: "exclamationmark.triangle")
                         .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.warning)
                 }
             }
         }
@@ -95,7 +95,7 @@ struct CoachCardView: View {
                 Button("Dismiss") { viewModel.dismiss(card) }.buttonStyle(.bordered)
             }
         case .done:
-            Label(done, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            Label(done, systemImage: "checkmark.circle.fill").foregroundStyle(.done)
         case .dismissed:
             Text("Dismissed").foregroundStyle(.secondary)
         }

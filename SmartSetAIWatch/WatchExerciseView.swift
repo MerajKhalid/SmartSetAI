@@ -21,7 +21,7 @@ struct WatchExerciseView: View {
                     .id("\(set.id) \(set.weightKg) \(set.reps) \(model.unit)")
                 } else {
                     Label("All sets done", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(.done)
                         .padding()
                 }
             }
