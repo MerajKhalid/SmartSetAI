@@ -29,6 +29,7 @@ struct ContentView: View {
                 LibraryView()
             }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
         .environment(recovery)
         .environment(rest)
         .environment(watch)

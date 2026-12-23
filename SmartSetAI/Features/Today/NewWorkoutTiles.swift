@@ -20,9 +20,8 @@ struct NewWorkoutTiles: View {
             Button("Create Workout", systemImage: "plus", action: onCreate)
             Button("Starter Workouts", systemImage: "square.stack.fill", action: onStarter)
         }
-        .buttonStyle(TileButtonStyle())
+        .labelStyle(TileLabelStyle())
+        .buttonStyle(.card)
         .fixedSize(horizontal: false, vertical: true)
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.clear)
     }
 }

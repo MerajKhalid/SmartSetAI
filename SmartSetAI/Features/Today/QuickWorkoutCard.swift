@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The main card until the first workout is saved.
-struct QuickWorkoutRow: View {
+struct QuickWorkoutCard: View {
     let onStart: () -> Void
 
     var body: some View {
@@ -15,6 +15,6 @@ struct QuickWorkoutRow: View {
             Button("Quick Workout", systemImage: "bolt.fill", action: onStart)
                 .buttonStyle(.primaryOnHero)
         }
-        .heroRow()
+        .heroCard()
     }
 }

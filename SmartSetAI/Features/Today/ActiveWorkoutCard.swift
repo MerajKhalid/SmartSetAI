@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The workout in progress, with a button that logs the next set without opening it.
-struct ActiveWorkoutSection: View {
+struct ActiveWorkoutCard: View {
     let workout: WorkoutSummary
     let nextSet: NextSet?
     let unit: WeightUnit
@@ -10,33 +10,31 @@ struct ActiveWorkoutSection: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Section {
-            VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                Button(action: onOpen) {
-                    // The name goes above the time when the text is too large for one line.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Theme.Space.s) {
-                            Text(workout.name).lineLimit(1)
-                            Spacer()
-                            elapsed
-                        }
-                        VStack(alignment: .leading) {
-                            Text(workout.name)
-                            elapsed
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: Theme.Space.xl) {
+            Button(action: onOpen) {
+                // The name goes above the time when the text is too large for one line.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Space.s) {
+                        Text(workout.name).lineLimit(1)
+                        Spacer()
+                        elapsed
                     }
-                    .font(.headline)
-                    .frame(minHeight: Theme.minTapSize)
-                    .contentShape(.rect)
+                    VStack(alignment: .leading) {
+                        Text(workout.name)
+                        elapsed
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("activeWorkout")
-                content.buttonStyle(.primaryOnHero)
+                .font(.headline)
+                .frame(minHeight: Theme.minTapSize)
+                .contentShape(.rect)
             }
-            .animation(reduceMotion ? nil : .snappy, value: nextSet)
-            .heroRow()
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("activeWorkout")
+            content.buttonStyle(.primaryOnHero)
         }
+        .animation(reduceMotion ? nil : .snappy, value: nextSet)
+        .heroCard()
     }
 
     private var elapsed: some View {

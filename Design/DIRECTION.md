@@ -3,7 +3,8 @@
 One look for the iPhone app, the Watch app and the widgets: rich, elegant and built around the numbers.
 
 The first version was plain lists on a flat background, which the user found too simple. This one adds
-a backdrop and one main card per screen.
+a backdrop and one main card per screen. The separate cards and connected movement are inspired by
+the Stoic app, at the user's request; its artwork and wording aren't used.
 
 ## Choices
 
@@ -14,6 +15,10 @@ a backdrop and one main card per screen.
 | Warning | Orange, always with an icon |
 | Backdrop | Soft teal and navy light at the top of a screen, fading out behind the lists |
 | Main card | One per screen: a teal to navy gradient with weight plate rings, white text and a white button |
+| Cards | Each thing gets its own card with space around it, and its own symbol in a teal circle |
+| Titles | Large and centered at the top of a main screen |
+| Movement | A screen grows out of the card that opened it. Cards fade as they scroll off. Reduce Motion turns scaling off |
+| Tab bar | Floating, and shrinks while scrolling down |
 | Numbers | Bold and wide. Weight, reps and timers are the largest things on a screen |
 | Everything else | System text styles, secondary gray for details |
 | Corner radius | 26 for cards, 12 for small shapes. Main buttons are capsules |
@@ -35,6 +40,5 @@ white, so light mode uses darker versions of both.
 
 - Gradients anywhere but the backdrop and the main card, and emoji
 - Backgrounds that keep moving, which distract and use battery
-- A card around everything, or icons in colored circles
-- Centered text in lists
+- Centered text in cards, apart from the small New workout ones
 - Vague labels such as "Insights"

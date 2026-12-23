@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The first saved workout, as the main card while nothing is in progress.
-struct FeaturedWorkoutRow: View {
+struct FeaturedWorkoutCard: View {
     let workout: SavedWorkoutSummary
     let onOpen: () -> Void
 
@@ -31,11 +31,11 @@ struct FeaturedWorkoutRow: View {
                         .accessibilityHidden(true)
                 }
             }
-            .contentShape(.rect)
+            .multilineTextAlignment(.leading)
+            .heroCard()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
         .accessibilityIdentifier("savedWorkout")
-        .heroRow()
     }
 
     @ViewBuilder

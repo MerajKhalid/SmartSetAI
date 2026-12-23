@@ -6,6 +6,8 @@ struct TodayView: View {
     @State private var isCreating = false
     @State private var isShowingSettings = false
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
+    @Namespace private var zoom
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(RecoveryStore.self) private var recovery
     @Environment(RestTimer.self) private var restTimer
@@ -22,15 +24,17 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            list
+            cards
             .sensoryFeedback(.success, trigger: viewModel.loggedCount)
             .navigationTitle("Today")
-            .workoutDestinations(repository: repository)
+            .navigationBarTitleDisplayMode(.inline)
+            .workoutDestinations(repository: repository, zoom: zoom)
             .navigationDestination(for: SavedWorkoutLink.self) { link in
                 SavedWorkoutView(repository: repository, link: link) { started in
                     // Replaces the saved workout's screen, so finishing returns to Today.
                     path = NavigationPath([started])
                 }
+                .zoomTransition(from: link.id, in: zoom)
             }
             .navigationDestination(for: RecoveryLink.self) { _ in RecoveryView() }
             .navigationDestination(for: StarterWorkoutsLink.self) { _ in StarterWorkoutsView() }
@@ -44,6 +48,8 @@ struct TodayView: View {
                 }
             }
             .toolbar {
+                // The title is in the content. The bar still needs one, for the back button.
+                ToolbarItem(placement: .principal) { Color.clear.accessibilityHidden(true) }
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
                 }
@@ -70,78 +76,77 @@ struct TodayView: View {
         }
     }
 
-    private var list: some View {
-        List {
-            if let active = viewModel.active {
-                ActiveWorkoutSection(
-                    workout: active, nextSet: viewModel.nextSet, unit: unit,
-                    onLog: viewModel.logNextSet
-                ) {
-                    path.append(WorkoutLink(id: active.id))
-                }
-            }
-            if let featured {
-                Section {
-                    FeaturedWorkoutRow(workout: featured) {
-                        path.append(SavedWorkoutLink(id: featured.id))
+    private var cards: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.m) {
+                TodayHeader()
+                mainCard
+                if !otherSaved.isEmpty {
+                    title(featured == nil ? "Saved workouts" : "More saved workouts")
+                    ForEach(otherSaved) { workout in
+                        SavedWorkoutCard(workout: workout) { open(workout) }
+                            .cardMotion(id: workout.id, in: zoom)
                     }
                 }
-            } else if viewModel.active == nil {
-                Section { QuickWorkoutRow(onStart: startQuickWorkout) }
-            }
-            if !otherSaved.isEmpty {
-                Section {
-                    ForEach(otherSaved) { SavedWorkoutRow(workout: $0) }
-                        .listRowBackground(Color.surface)
-                } header: {
-                    SectionHeader(featured == nil ? "Saved workouts" : "More saved workouts")
+                if recovery.isConnected {
+                    RecoveryCard(summary: recovery.status.summary) { path.append(RecoveryLink()) }
                 }
-            }
-            if recovery.isConnected {
-                Section {
-                    NavigationLink(value: RecoveryLink()) {
-                        LabeledContent("Recovery", value: recovery.status.summary)
-                    }
-                    .accessibilityIdentifier("recoveryRow")
-                    .listRowBackground(Color.surface)
-                }
-            }
-            Section {
+                title("New workout")
                 NewWorkoutTiles(
                     showsQuick: featured != nil,
                     onQuick: startQuickWorkout,
                     onCreate: { isCreating = true },
                     onStarter: { path.append(StarterWorkoutsLink()) }
                 )
-            } header: {
-                SectionHeader("New workout")
-            } footer: {
-                if viewModel.saved.isEmpty {
-                    Text("Create a workout once, then start it whenever you like.")
-                } else if viewModel.active == nil {
-                    Text("A quick workout is kept in History but can't be reused.")
-                }
-            }
-            if !viewModel.finished.isEmpty {
-                Section {
+                if !viewModel.finished.isEmpty {
+                    title("Finished today")
                     ForEach(viewModel.finished) { workout in
-                        NavigationLink(value: WorkoutLink(id: workout.id)) {
-                            WorkoutSummaryRow(summary: workout, showsDate: false)
+                        FinishedWorkoutCard(workout: workout) {
+                            path.append(WorkoutLink(id: workout.id))
                         }
+                        .cardMotion(id: workout.id, in: zoom)
                     }
-                    .listRowBackground(Color.surface)
-                } header: {
-                    SectionHeader("Finished today")
                 }
             }
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.bottom, Theme.Space.xl)
         }
-        .scrollContentBackground(.hidden)
         .background(Backdrop())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if viewModel.active != nil, let rest = restTimer.rest {
                 RestBar(timer: restTimer, rest: rest)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .animation(.snappy, value: restTimer.rest == nil)
+    }
+
+    @ViewBuilder
+    private var mainCard: some View {
+        if let active = viewModel.active {
+            ActiveWorkoutCard(
+                workout: active, nextSet: viewModel.nextSet, unit: unit,
+                onLog: viewModel.logNextSet
+            ) {
+                path.append(WorkoutLink(id: active.id))
+            }
+            .cardMotion(id: active.id, in: zoom)
+        } else if let featured {
+            FeaturedWorkoutCard(workout: featured) { open(featured) }
+                .cardMotion(id: featured.id, in: zoom)
+        } else {
+            QuickWorkoutCard(onStart: startQuickWorkout)
+        }
+    }
+
+    private func title(_ text: LocalizedStringKey) -> some View {
+        SectionHeader(text)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, Theme.Space.m)
+    }
+
+    private func open(_ workout: SavedWorkoutSummary) {
+        path.append(SavedWorkoutLink(id: workout.id))
     }
 
     /// The main card belongs to the workout in progress, if there is one.
