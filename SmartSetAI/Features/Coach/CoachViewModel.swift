@@ -41,6 +41,14 @@ final class CoachViewModel {
         !isReplying && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// What Beebo shows he's doing.
+    var mood: BeeboMood {
+        if isThinking { return .thinking }
+        if isTyping { return .talking }
+        guard let last = messages.last else { return .hello }
+        return last.cards.contains { $0.state == .done } ? .proud : .listening
+    }
+
     private var isReplying: Bool { isThinking || isTyping }
 
     /// Checks again each time, because the AI can be turned on or finish downloading.

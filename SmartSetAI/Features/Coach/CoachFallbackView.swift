@@ -9,7 +9,7 @@ struct CoachFallbackView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
-                ScreenHeader(title: "Coach")
+                BeeboCard(mood: .asleep)
                 VStack(alignment: .leading, spacing: Theme.Space.s) {
                     Label(availability.explanation, systemImage: "info.circle").font(.headline)
                     Text("You still get weight suggestions, which don't need AI.")
@@ -45,13 +45,13 @@ struct CoachFallbackView: View {
 extension CoachAvailability {
     var explanation: String {
         switch self {
-        case .available: "The coach is ready."
-        case .deviceNotSupported: "Chatting with the coach needs an iPhone with Apple Intelligence."
+        case .available: "Beebo is ready."
+        case .deviceNotSupported: "Chatting with Beebo needs an iPhone with Apple Intelligence."
         case .turnedOff:
-            "To chat with the coach, turn on Apple Intelligence in the Settings app, under "
+            "To wake Beebo up, turn on Apple Intelligence in the Settings app, under "
                 + "Apple Intelligence & Siri."
-        case .downloading: "The coach is still downloading. Check back in a little while."
-        case .languageNotSupported: "The coach doesn't support your iPhone's language yet."
+        case .downloading: "Beebo is still downloading. Check back in a little while."
+        case .languageNotSupported: "Beebo doesn't speak your iPhone's language yet."
         }
     }
 }

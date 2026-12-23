@@ -18,15 +18,8 @@ struct CoachWelcome: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("Ask anything").heroTitleStyle()
-                Text("Ask about your training, log a set, or plan a workout.")
-                    .foregroundStyle(.white.opacity(0.85))
-            }
-            .heroCard()
             SectionHeader("Try asking")
                 .accessibilityAddTraits(.isHeader)
-                .padding(.top, Theme.Space.l)
             ForEach(Self.starters) { starter in
                 Button { onAsk(starter.question) } label: {
                     HStack(spacing: Theme.Space.l) {
@@ -38,7 +31,7 @@ struct CoachWelcome: View {
                 .buttonStyle(.card)
             }
             SectionFooter(
-                "Everything stays on this iPhone. The coach can make mistakes, so check what it says."
+                "Everything stays on this iPhone. Beebo can make mistakes, so check what it says."
             )
         }
     }

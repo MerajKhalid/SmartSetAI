@@ -205,6 +205,26 @@ final class CoachViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.isTyping)
     }
 
+    func testBeebosMoodFollowsTheChat() async throws {
+        _ = try repository.startWorkout(fromSaved: nil, at: .now)
+        XCTAssertEqual(viewModel.mood, .hello)
+        viewModel.pace = ReplyPace(thinking: .milliseconds(50), longestTyping: .seconds(5))
+        model.onRespond = { [toolbox] _ in
+            try toolbox!.proposeSet(exercise: "Leg Press", weight: 100, unit: .kg, reps: 8)
+        }
+        viewModel.draft = "I did 8 at 100"
+        let task = viewModel.send()
+        XCTAssertEqual(viewModel.mood, .thinking)
+        while viewModel.isThinking { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(viewModel.mood, .talking)
+        await task?.value
+        XCTAssertEqual(viewModel.mood, .listening)
+        viewModel.confirm(try XCTUnwrap(viewModel.messages.last?.cards.first))
+        XCTAssertEqual(viewModel.mood, .proud)
+        viewModel.newChat()
+        XCTAssertEqual(viewModel.mood, .hello)
+    }
+
     func testLongRepliesAreTypedFaster() {
         XCTAssertEqual(ReplyPace.natural.lettersPerStep(for: 50), 1)
         XCTAssertEqual(ReplyPace.natural.lettersPerStep(for: 200), 1)

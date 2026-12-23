@@ -36,6 +36,8 @@ private final class ScriptedCoachModel: CoachModel {
     func startOver() {}
 
     func respond(to message: String) async throws -> String {
+        // About as long as the real AI, so tests can see Beebo think.
+        try await Task.sleep(for: .seconds(3))
         _ = try toolbox.proposeSet(exercise: "Bench", weight: 135, unit: .lb, reps: 8)
         return "Nice work! Check this, then tap Log."
     }

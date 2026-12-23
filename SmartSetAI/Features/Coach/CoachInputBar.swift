@@ -7,7 +7,7 @@ struct CoachInputBar: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: Theme.Space.s) {
-            TextField("Ask your coach", text: $viewModel.draft, axis: .vertical)
+            TextField("Ask Beebo", text: $viewModel.draft, axis: .vertical)
                 .lineLimit(1...4)
                 .focused(isTyping)
                 .accessibilityIdentifier("coachField")

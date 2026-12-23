@@ -15,7 +15,6 @@ struct HistoryView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
-                    ScreenHeader(title: "History")
                     if !viewModel.workouts.isEmpty {
                         YearPicker(years: viewModel.years, year: $viewModel.year)
                         ForEach(viewModel.months) { month in
@@ -38,7 +37,7 @@ struct HistoryView: View {
                     )
                 }
             }
-            .hidesBarTitle("History")
+            .screenTitle("History", symbol: Image(systemName: "calendar"))
             .workoutDestinations(repository: repository, zoom: zoom)
             .errorAlert($viewModel.errorMessage)
             .onAppear { viewModel.load() }

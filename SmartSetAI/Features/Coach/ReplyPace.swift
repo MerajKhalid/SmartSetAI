@@ -8,9 +8,9 @@ struct ReplyPace: Equatable {
     let longestTyping: Duration
 
     static let instant = ReplyPace(thinking: .zero, longestTyping: .zero)
-    static let natural = ReplyPace(thinking: .seconds(1), longestTyping: .seconds(5))
+    static let natural = ReplyPace(thinking: .milliseconds(1500), longestTyping: .seconds(5))
     /// For people who turned on Reduce Motion.
-    static let withoutTyping = ReplyPace(thinking: .seconds(1), longestTyping: .zero)
+    static let withoutTyping = ReplyPace(thinking: .milliseconds(1500), longestTyping: .zero)
 
     /// Time between two steps, slow enough to see single letters appear.
     static let step = Duration.milliseconds(25)

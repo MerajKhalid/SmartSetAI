@@ -38,14 +38,7 @@ struct LibraryView: View {
                 .listRowBackground(Color.surface)
             }
             .onBackdrop()
-            .navigationTitle("Library")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // In the bar rather than the list, so it stays above the search field.
-                ToolbarItem(placement: .principal) {
-                    Text("Library").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                }
-            }
+            .screenTitle("Library", symbol: Image(systemName: "books.vertical.fill"))
             .navigationDestination(for: LibraryExercise.self) {
                 LibraryExerciseView(exercise: $0, library: viewModel.library)
             }

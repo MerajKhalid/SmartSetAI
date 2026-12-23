@@ -327,9 +327,14 @@ final class SmartSetAIUITests: XCTestCase {
         let field = app.descendants(matching: .any)["coachField"].firstMatch
         field.tap()
         field.typeText("I did 8 at 135")
+        attachScreenshot("coach-keyboard")
         app.buttons["Send"].tap()
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS 'let me think'")
+        ).firstMatch.waitForExistence(timeout: 10))
+        attachScreenshot("coach-thinking")
         let answer = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'Coach: Does this'")
+            NSPredicate(format: "label BEGINSWITH 'Beebo: Does this'")
         ).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 10))
         attachScreenshot("coach-typing")

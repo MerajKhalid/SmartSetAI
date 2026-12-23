@@ -19,7 +19,7 @@ struct ContentView: View {
             Tab("Today", systemImage: "dumbbell", value: AppTab.today) {
                 TodayView(repository: repository, link: $link)
             }
-            Tab("Coach", systemImage: "bubble.left.and.text.bubble.right", value: AppTab.coach) {
+            Tab("Coach", image: "Beebo", value: AppTab.coach) {
                 CoachView(repository: repository, recovery: recovery)
             }
             Tab("History", systemImage: "calendar", value: AppTab.history) {

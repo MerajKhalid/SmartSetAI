@@ -25,7 +25,7 @@ struct TodayView: View {
     var body: some View {
         NavigationStack(path: $path) {
             cards
-            .hidesBarTitle("Today")
+            .screenTitle("Today", symbol: Image(systemName: "dumbbell.fill"))
             .workoutDestinations(repository: repository, zoom: zoom)
             .navigationDestination(for: SavedWorkoutsLink.self) { _ in
                 SavedWorkoutsView(workouts: viewModel.saved, zoom: zoom) { workout in
@@ -54,11 +54,12 @@ struct TodayView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     WeightUnitButton(unit: $unit)
+                }
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
                 }
             }
             .sheet(isPresented: $isCreating) {
@@ -79,10 +80,9 @@ struct TodayView: View {
     private var cards: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.l) {
-                ScreenHeader(
-                    title: "Today",
-                    subtitle: viewModel.today.formatted(.dateTime.weekday(.wide).month(.wide).day())
-                )
+                Text(viewModel.today, format: .dateTime.weekday(.wide).month(.wide).day())
+                    .font(.headline)
+                    .foregroundStyle(Color.primary.opacity(0.75))
                 mainCard
                 SavedWorkoutsFolderCard(count: viewModel.saved.count) {
                     path.append(SavedWorkoutsLink())

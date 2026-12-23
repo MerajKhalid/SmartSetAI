@@ -25,7 +25,7 @@ struct CoachView: View {
                 }
             }
             .background(Backdrop())
-            .hidesBarTitle("Coach")
+            .screenTitle("Coach", symbol: Image("Beebo"))
             .errorAlert($viewModel.errorMessage)
             .onAppear { viewModel.load() }
             .onChange(of: reduceMotion, initial: true) {
@@ -41,25 +41,25 @@ struct CoachView: View {
     private var chat: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
-                ScreenHeader(title: "Coach")
                 if viewModel.messages.isEmpty {
                     CoachWelcome { viewModel.ask($0) }
                 }
                 ForEach(viewModel.messages) { message in
                     CoachMessageView(message: message, viewModel: viewModel)
                 }
-                if viewModel.isThinking {
-                    HStack(spacing: Theme.Space.s) {
-                        ProgressView()
-                        Text("Thinking…").foregroundStyle(Color.primary.opacity(0.75))
-                    }
-                }
             }
-            .padding(.horizontal, Theme.Space.l)
-            .padding(.bottom, Theme.Space.l)
+            .padding(Theme.Space.l)
         }
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
         .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            BeeboCard(mood: viewModel.mood, isCompact: isTyping)
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.vertical, Theme.Space.s)
+                .background { Color.backdropBase.ignoresSafeArea(edges: .top) }
+                .animation(reduceMotion ? nil : .smooth, value: viewModel.mood)
+                .animation(reduceMotion ? nil : .smooth, value: isTyping)
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) { CoachInputBar(viewModel: viewModel, isTyping: $isTyping) }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
