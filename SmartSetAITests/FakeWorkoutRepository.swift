@@ -66,6 +66,9 @@ final class FakeWorkoutRepository: WorkoutRepository {
             id: id, weightKg: weightKg, reps: reps, isCompleted: isCompleted
         )
     }
+    func saveFormResult(_ result: FormResult, forSet id: PersistentIdentifier) throws {
+        try working().saveFormResult(result, forSet: id)
+    }
     func deleteSet(id: PersistentIdentifier) throws { try working().deleteSet(id: id) }
     func completedSets(forExercise id: PersistentIdentifier) throws -> [ExerciseSet] {
         try working().completedSets(forExercise: id)

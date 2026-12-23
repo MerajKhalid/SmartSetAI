@@ -7,10 +7,12 @@ struct SetRow: Identifiable, Equatable {
     let id: PersistentIdentifier
     let weightKg: Double
     let reps: Int
+    let formText: String?
 
     init(_ set: ExerciseSet) {
         id = set.persistentModelID
         weightKg = set.weightKg
         reps = set.reps
+        formText = set.formText
     }
 }

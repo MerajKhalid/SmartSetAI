@@ -222,6 +222,16 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
         }
     }
 
+    func saveFormResult(_ result: FormResult, forSet id: PersistentIdentifier) throws {
+        try saving {
+            let set = try found(set(id: id))
+            set.reps = result.reps
+            set.formScore = result.score
+            set.shallowReps = result.shallowReps
+            set.cavedReps = result.cavedReps
+        }
+    }
+
     func deleteSet(id: PersistentIdentifier) throws {
         try saving {
             if let set = try set(id: id) { context.delete(set) }

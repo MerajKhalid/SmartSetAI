@@ -56,6 +56,8 @@ protocol WorkoutRepository {
     func updateSet(
         id: PersistentIdentifier, weightKg: Double, reps: Int, isCompleted: Bool
     ) throws
+    /// Fills in a set's reps and form score from a form check, without marking it done.
+    func saveFormResult(_ result: FormResult, forSet id: PersistentIdentifier) throws
     func deleteSet(id: PersistentIdentifier) throws
     /// Records a set as done in the workout in progress. Uses the exercise's first unfinished
     /// set, or adds one, and adds the exercise too if the workout doesn't have it.
