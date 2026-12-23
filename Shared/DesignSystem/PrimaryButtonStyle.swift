@@ -9,8 +9,7 @@ struct PrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline)
             .foregroundStyle(isEnabled ? AnyShapeStyle(labelColor) : AnyShapeStyle(.secondary))
-            .padding(.vertical, Theme.Space.l)
-            .padding(.horizontal, Theme.Space.l)
+            .padding(Theme.mainButtonHeight / 4)
             .frame(maxWidth: .infinity, minHeight: Theme.mainButtonHeight)
             .background(
                 isEnabled ? AnyShapeStyle(fill) : AnyShapeStyle(.quaternary), in: .capsule

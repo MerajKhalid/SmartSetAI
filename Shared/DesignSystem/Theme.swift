@@ -7,7 +7,11 @@ enum Theme {
     /// For large cards that float over the backdrop, to match the system's list sections.
     static let cardRadius: CGFloat = 24
     static let minTapSize: CGFloat = 44
+    #if os(watchOS)
+    static let mainButtonHeight: CGFloat = 44
+    #else
     static let mainButtonHeight: CGFloat = 56
+    #endif
 
     /// An 8 point grid, with one half step.
     enum Space {

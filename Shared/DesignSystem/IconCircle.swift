@@ -9,7 +9,9 @@ struct IconCircle: View {
         Image(systemName: systemImage)
             .font(.title3.weight(.semibold))
             .foregroundStyle(.onAccent)
-            .frame(width: size, height: size)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            // Kept from crowding out the text it stands next to.
+            .frame(width: min(size, 64), height: min(size, 64))
             .background(.accent, in: .circle)
             .accessibilityHidden(true)
     }
