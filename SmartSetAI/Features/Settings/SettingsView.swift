@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage(RepRange.suggestionsKey) private var suggests = true
     @AppStorage(RepRange.storageKey) private var range = RepRange.standard
+    @AppStorage(RestSettings.isOnKey) private var timesRest = true
+    @AppStorage(RestSettings.secondsKey) private var restSeconds = RestSettings.standardSeconds
     @Environment(\.dismiss) private var dismiss
     @Environment(RecoveryStore.self) private var recovery
 
@@ -26,6 +28,23 @@ struct SettingsView: View {
                     Text("Suggestions")
                 } footer: {
                     Text(suggests ? range.explanation : "Workouts only show what you did last time.")
+                }
+                Section {
+                    Toggle("Rest timer", isOn: $timesRest)
+                    if timesRest {
+                        Stepper(
+                            "Rest for \(RestSettings.text(seconds: restSeconds))",
+                            value: $restSeconds, in: RestSettings.limits, step: RestSettings.step
+                        )
+                    }
+                } header: {
+                    Text("Rest")
+                } footer: {
+                    Text(
+                        timesRest
+                            ? "Starts when you mark a set done. You can also change it while resting."
+                            : "Nothing happens when you mark a set done."
+                    )
                 }
                 Section {
                     Toggle("Connect Apple Health", isOn: connected)

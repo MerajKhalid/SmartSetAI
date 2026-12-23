@@ -501,6 +501,47 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testRestTimer() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-weightUnit", "lb"]
+        app.launch()
+        app.buttons["Quick Workout"].tap()
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
+        addExercise("Bench", in: app)
+        app.buttons["Add Set, Bench"].tap()
+        app.buttons["Add Set, Bench"].tap()
+        for number in 1...2 {
+            type("135", into: "Weight, Bench set \(number)", in: app)
+            type("8", into: "Reps, Bench set \(number)", in: app)
+        }
+        app.buttons["Close Keyboard"].tap()
+
+        // Marking a set done starts it, and it can be changed and skipped.
+        app.buttons["Done, Bench set 1"].tap()
+        let countdown = app.staticTexts["restCountdown"]
+        XCTAssertTrue(countdown.waitForExistence(timeout: 10))
+        XCTAssertTrue(countdown.label.hasPrefix("1:"), countdown.label)
+        for _ in 1...3 { app.buttons["Lengthen rest by 15 seconds"].tap() }
+        XCTAssertTrue(countdown.label.hasPrefix("2:"), countdown.label)
+        attachScreenshot("rest")
+        app.buttons["Skip rest"].tap()
+        XCTAssertTrue(countdown.waitForNonExistence(timeout: 5))
+
+        // Turned off in Settings, it stays away.
+        app.navigationBars.buttons["Today"].tap()
+        app.buttons["Settings"].tap()
+        let toggle = app.switches["Rest timer"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        toggle.switches.firstMatch.tap()
+        attachScreenshot("rest settings")
+        app.navigationBars.buttons["Done"].tap()
+        app.buttons["activeWorkout"].tap()
+        XCTAssertTrue(app.buttons["Done, Bench set 2"].waitForExistence(timeout: 10))
+        app.buttons["Done, Bench set 2"].tap()
+        XCTAssertFalse(countdown.waitForExistence(timeout: 2))
+    }
+
+    @MainActor
     private func turnOnOnlyMyEquipment(in app: XCUIApplication) {
         let toggle = app.switches["Only my equipment"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))

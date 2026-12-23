@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     let repository: any WorkoutRepository
     let recovery: RecoveryStore
+    let rest: RestTimer
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -21,6 +22,8 @@ struct ContentView: View {
             }
         }
         .environment(recovery)
+        .environment(rest)
+        .sensoryFeedback(.success, trigger: rest.finishedCount)
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await recovery.refresh() } }
         }

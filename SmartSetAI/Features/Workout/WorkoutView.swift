@@ -16,6 +16,7 @@ struct WorkoutView: View {
     @AppStorage(RepRange.storageKey) private var savedRange = RepRange.standard
     @Environment(\.dismiss) private var dismiss
     @Environment(RecoveryStore.self) private var recovery
+    @Environment(RestTimer.self) private var restTimer
 
     private var repRange: RepRange? { suggests ? savedRange : nil }
 
@@ -39,6 +40,12 @@ struct WorkoutView: View {
                     viewModel.exerciseFilters.startNextSearch()
                     isAddingExercise = true
                 }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Hidden while typing, where the keyboard leaves little room.
+            if viewModel.isActive, !isTyping, let rest = restTimer.rest {
+                RestBar(timer: restTimer, rest: rest)
             }
         }
         .navigationTitle(viewModel.summary?.name ?? "")
