@@ -65,3 +65,33 @@ extension RecoveryScore.Measure {
         return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
     }
 }
+
+extension RecoveryStatus {
+    /// Short enough for a row.
+    var summary: String {
+        switch self {
+        case .notConnected: "Not connected"
+        case .notSupported: "Not available"
+        case .loading: "Checking…"
+        case .noData: "No data"
+        case .failed: "Couldn't check"
+        case .ready(let score): score.summary
+        }
+    }
+
+    /// Why there's no score. Nil when there is one.
+    var explanation: String? {
+        switch self {
+        case .notConnected:
+            "Recovery isn't connected. To use it, turn on Connect Apple Health in Settings, in the "
+                + "Today tab."
+        case .notSupported: "This device doesn't have Apple Health."
+        case .loading: "Recovery is still being checked. Try again in a moment."
+        case .noData:
+            "No recovery data found for today. Check that SmartSetAI is allowed to read it in the "
+                + "Health app, or wear a watch to bed."
+        case .failed: "Apple Health couldn't be read. Try again later."
+        case .ready: nil
+        }
+    }
+}
