@@ -6,24 +6,45 @@ struct RestBar: View {
     let rest: ClosedRange<Date>
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading) {
-                Text("Rest").font(.caption).foregroundStyle(.secondary)
+        VStack(spacing: Theme.Space.m) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Rest").font(.title3.bold())
+                Spacer()
                 Text(timerInterval: rest, countsDown: true)
-                    .font(.title2.bold())
-                    .monospacedDigit()
+                    .font(.hero)
+                    .foregroundStyle(.accent)
+                    .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier("restCountdown")
             }
-            Spacer()
-            Button("−\(RestSettings.step)s") { timer.add(seconds: -RestSettings.step) }
+            ProgressView(timerInterval: rest, countsDown: true) {
+                EmptyView()
+            } currentValueLabel: {
+                EmptyView()
+            }
+            .scaleEffect(y: 2)
+            .accessibilityHidden(true)
+            HStack(spacing: Theme.Space.s) {
+                Button { timer.add(seconds: -RestSettings.step) } label: {
+                    label("−\(RestSettings.step)s")
+                }
                 .accessibilityLabel("Shorten rest by \(RestSettings.step) seconds")
-            Button("+\(RestSettings.step)s") { timer.add(seconds: RestSettings.step) }
+                Button { timer.add(seconds: RestSettings.step) } label: {
+                    label("+\(RestSettings.step)s")
+                }
                 .accessibilityLabel("Lengthen rest by \(RestSettings.step) seconds")
-            Button("Skip") { timer.stop() }
-                .accessibilityLabel("Skip rest")
+                Button { timer.stop() } label: { label("Skip") }
+                    .accessibilityLabel("Skip rest")
+            }
+            .buttonStyle(.bordered)
         }
-        .buttonStyle(.bordered)
-        .padding()
+        .tint(.accent)
+        .padding(Theme.Space.l)
         .background(.bar)
+        // Any larger, and it would hide the sets.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).font(.headline).frame(maxWidth: .infinity, minHeight: 30)
     }
 }
