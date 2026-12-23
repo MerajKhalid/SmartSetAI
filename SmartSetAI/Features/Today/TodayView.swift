@@ -8,6 +8,7 @@ struct TodayView: View {
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(RecoveryStore.self) private var recovery
+    @Environment(RestTimer.self) private var restTimer
     @Environment(WatchSync.self) private var watch: WatchSync?
     private let repository: any WorkoutRepository
     /// Set when the widget or the Lock Screen was tapped, until it has been opened.
@@ -23,15 +24,18 @@ struct TodayView: View {
         NavigationStack(path: $path) {
             List {
                 if let active = viewModel.active {
-                    Section("In progress") {
-                        NavigationLink(value: WorkoutLink(id: active.id)) {
-                            HStack {
-                                Text(active.name).font(.headline)
-                                Spacer()
-                                WorkoutTimer(startedAt: active.startedAt)
-                            }
-                        }
-                        .accessibilityIdentifier("activeWorkout")
+                    ActiveWorkoutSection(
+                        workout: active, nextSet: viewModel.nextSet, unit: unit,
+                        onLog: viewModel.logNextSet
+                    ) {
+                        path.append(WorkoutLink(id: active.id))
+                    }
+                }
+                if !viewModel.saved.isEmpty {
+                    Section {
+                        ForEach(viewModel.saved) { SavedWorkoutRow(workout: $0) }
+                    } header: {
+                        SectionHeader("Saved workouts")
                     }
                 }
                 if recovery.isConnected {
@@ -43,47 +47,43 @@ struct TodayView: View {
                     }
                 }
                 Section {
-                    ForEach(viewModel.saved) { workout in
-                        NavigationLink(value: SavedWorkoutLink(id: workout.id)) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(workout.name).font(.headline)
-                                Text(workout.exercises.map(\.name).formatted(.list(type: .and)))
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
+                    Group {
+                        if viewModel.active == nil {
+                            Button("Quick Workout", systemImage: "bolt", action: startQuickWorkout)
                         }
-                        .accessibilityIdentifier("savedWorkout")
+                        Button("Create Workout", systemImage: "plus") { isCreating = true }
+                        NavigationLink(value: StarterWorkoutsLink()) {
+                            Label("Starter Workouts", systemImage: "list.bullet.rectangle")
+                        }
                     }
-                    Button("Create Workout", systemImage: "plus") { isCreating = true }
-                    NavigationLink(value: StarterWorkoutsLink()) {
-                        Label("Starter Workouts", systemImage: "list.bullet.rectangle")
-                    }
+                    .foregroundStyle(Color.primary)
                 } header: {
-                    Text("Saved workouts")
+                    SectionHeader("New workout")
                 } footer: {
                     if viewModel.saved.isEmpty {
                         Text("Create a workout once, then start it whenever you like.")
-                    }
-                }
-                if viewModel.active == nil {
-                    Section {
-                        Button("Quick Workout", systemImage: "bolt") {
-                            if let link = viewModel.startQuickWorkout() { path.append(link) }
-                        }
-                    } footer: {
-                        Text("For a one-off session. It's kept in History but can't be reused.")
+                    } else if viewModel.active == nil {
+                        Text("A quick workout is kept in History but can't be reused.")
                     }
                 }
                 if !viewModel.finished.isEmpty {
-                    Section("Finished today") {
+                    Section {
                         ForEach(viewModel.finished) { workout in
                             NavigationLink(value: WorkoutLink(id: workout.id)) {
                                 WorkoutSummaryRow(summary: workout, showsDate: false)
                             }
                         }
+                    } header: {
+                        SectionHeader("Finished today")
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if viewModel.active != nil, let rest = restTimer.rest {
+                    RestBar(timer: restTimer, rest: rest)
+                }
+            }
+            .sensoryFeedback(.success, trigger: viewModel.loggedCount)
             .navigationTitle("Today")
             .workoutDestinations(repository: repository)
             .navigationDestination(for: SavedWorkoutLink.self) { link in
@@ -128,6 +128,10 @@ struct TodayView: View {
                 if phase == .active { viewModel.load() }
             }
         }
+    }
+
+    private func startQuickWorkout() {
+        if let link = viewModel.startQuickWorkout() { path.append(link) }
     }
 
     private func openLink() {

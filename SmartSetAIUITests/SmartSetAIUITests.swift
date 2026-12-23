@@ -542,6 +542,35 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testLogASetFromToday() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-weightUnit", "lb"]
+        app.launch()
+        app.buttons["Quick Workout"].tap()
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
+        addExercise("Bench", in: app)
+        type("135", into: "Weight, Bench set 1", in: app)
+        type("8", into: "Reps, Bench set 1", in: app)
+        app.buttons["Close Keyboard"].tap()
+        // Copies the numbers of the set above.
+        app.buttons["Add Set, Bench"].tap()
+        app.navigationBars.buttons["Today"].tap()
+
+        let log = app.buttons["Log set, Bench set 1"]
+        XCTAssertTrue(log.waitForExistence(timeout: 10))
+        attachScreenshot("today-next-set")
+        log.tap()
+        XCTAssertTrue(app.staticTexts["restCountdown"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Log set, Bench set 2"].exists)
+        attachScreenshot("today-rest")
+
+        app.buttons["activeWorkout"].tap()
+        XCTAssertTrue(app.buttons["Done, Bench set 1"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Done, Bench set 1"].isSelected)
+        XCTAssertFalse(app.buttons["Done, Bench set 2"].isSelected)
+    }
+
+    @MainActor
     private func turnOnOnlyMyEquipment(in app: XCUIApplication) {
         let toggle = app.switches["Only my equipment"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
