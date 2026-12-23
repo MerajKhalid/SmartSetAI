@@ -38,6 +38,12 @@ white, so light mode uses darker versions of both.
 - Exercises done with body weight only count reps, because their weight is always 0.
 - The list of sets below the charts has every number, for anyone who can't read the charts.
 
+## Calendar
+
+- History is a calendar: a dropdown for the year, then one card per month, newest first.
+- A day with a workout is a solid teal circle, and grows into the workout when tapped. Two dots mean two workouts, and tapping asks which one.
+- Other days are plain and can't be tapped. Today has a ring.
+
 ## Watch
 
 - Always dark, so it uses the dark colors. Apple Watch ignores dark mode versions, so each color has its own watch version.
