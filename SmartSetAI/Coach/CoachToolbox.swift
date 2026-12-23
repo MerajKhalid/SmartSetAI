@@ -27,17 +27,20 @@ final class CoachToolbox {
     private let repository: any WorkoutRepository
     private let library: ExerciseLibrary
     private let settings: () -> CoachSettings
+    private let recovery: () -> RecoveryStatus
     private let now: () -> Date
     private let locale: Locale
 
     init(
         repository: any WorkoutRepository, library: ExerciseLibrary = .bundled,
         settings: @escaping () -> CoachSettings = { .saved() },
+        recovery: @escaping () -> RecoveryStatus = { .notConnected },
         locale: Locale = .current, now: @escaping () -> Date = { .now }
     ) {
         self.repository = repository
         self.library = library
         self.settings = settings
+        self.recovery = recovery
         self.locale = locale
         self.now = now
     }
@@ -85,7 +88,7 @@ final class CoachToolbox {
     /// Saves what a card suggests.
     func apply(_ card: CoachCard) throws {
         switch card.content {
-        case .recommendation: break
+        case .recommendation, .recovery: break
         case .set(let set):
             try repository.logSet(
                 exerciseNamed: set.exercise, weightKg: set.weightKg, reps: set.reps
@@ -155,10 +158,9 @@ final class CoachToolbox {
             let content = CoachCard.Content.recommendation(
                 exercise: name, title: title, reason: reason
             )
-            // The AI sometimes asks twice.
-            if !cards.contains(where: { $0.content == content }) {
-                cards.append(CoachCard(content: content))
-            }
+            addOnce(content)
+            // Only on a card. If the AI read this too, it might make up a lighter weight.
+            if let advice = recovery().score?.advice { addOnce(.recovery(advice: advice)) }
             guard let title else {
                 return "\(name) hasn't been logged before, so there's no weight to suggest yet. "
                     + "\(reason)."
@@ -167,9 +169,15 @@ final class CoachToolbox {
         }
     }
 
-    /// Filled in once the app reads HealthKit.
-    func recoveryStatus() -> String {
-        "Recovery data isn't available in this app yet. Don't guess it. Ask how the user feels."
+    func recoveryStatus() throws -> String {
+        try refuseIfHurt()
+        let status = recovery()
+        guard let score = status.score else {
+            return "\(status.explanation ?? status.summary) Until then, go by how you feel."
+        }
+        let details = score.measures.map { "\($0.title): \($0.detail)" }.joined(separator: ". ")
+        let advice = score.advice ?? "You're ready to train as usual."
+        return "Recovery score: \(score.value) out of 100 (\(score.level.text)). \(details). \(advice)"
     }
 
     func proposeSet(
@@ -282,6 +290,12 @@ final class CoachToolbox {
     }
 
     // MARK: - Helpers
+
+    /// The AI sometimes asks twice.
+    private func addOnce(_ content: CoachCard.Content) {
+        guard !cards.contains(where: { $0.content == content }) else { return }
+        cards.append(CoachCard(content: content))
+    }
 
     private func refuseIfHurt() throws {
         guard isUserHurt else { return }

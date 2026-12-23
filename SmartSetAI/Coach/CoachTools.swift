@@ -71,7 +71,7 @@ nonisolated struct RecoveryTool: Tool {
     struct Arguments {}
 
     @concurrent func call(arguments: Arguments) async throws -> String {
-        try await toolbox.answer(name) { $0.recoveryStatus() }
+        try await toolbox.answer(name) { try $0.recoveryStatus() }
     }
 }
 

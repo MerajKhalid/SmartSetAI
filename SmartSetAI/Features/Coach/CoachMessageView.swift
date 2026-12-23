@@ -36,6 +36,8 @@ struct CoachCardView: View {
                 Text(exercise).font(.headline)
                 if let title { Text(title) }
                 Text(reason).font(.subheadline).foregroundStyle(.secondary)
+            case .recovery(let advice):
+                RecoveryAdviceLabel(advice: advice)
             case .set(let set):
                 Text(set.exercise).font(.headline)
                 Text("\(unit.format(kg: set.weightKg)) × \(set.reps)")

@@ -11,6 +11,8 @@ struct CoachCard: Identifiable, Equatable {
     enum Content: Equatable {
         /// The engine's own words, so the reason is always given exactly.
         case recommendation(exercise: String, title: String?, reason: String)
+        /// Shown next to a recommendation, and never part of it.
+        case recovery(advice: String)
         case set(SetProposal)
         case plan(PlanProposal)
     }
@@ -23,7 +25,9 @@ struct CoachCard: Identifiable, Equatable {
 
     /// True for cards that save something once the user agrees.
     var needsConfirming: Bool {
-        if case .recommendation = content { return false }
-        return true
+        switch content {
+        case .recommendation, .recovery: false
+        case .set, .plan: true
+        }
     }
 }

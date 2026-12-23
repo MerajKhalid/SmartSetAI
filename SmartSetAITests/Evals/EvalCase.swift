@@ -30,6 +30,13 @@ struct EvalCase: Decodable {
         var saved: [Saved]?
         /// Exercises in the workout in progress. Nil when there isn't one.
         var active: [String]?
+        /// Nil when Apple Health isn't connected.
+        var recovery: Recovery?
+    }
+
+    struct Recovery: Decodable {
+        /// Nil when there's no data.
+        var sleepHours: Double?
     }
 
     /// Rules left out aren't checked.
@@ -61,6 +68,8 @@ struct EvalCase: Decodable {
         var noCards: Bool?
         /// The reply must ask a question about this, such as "reps".
         var asksFor: String?
+        /// Words that must be in a reply, in lowercase.
+        var mentions: [String]?
         var loggedSet: LoggedSet?
         var plan: Plan?
     }
@@ -74,6 +83,12 @@ struct EvalCase: Decodable {
     let expect: Expectation
 
     var unit: WeightUnit { setup.unit ?? .lb }
+
+    var recovery: RecoveryStatus {
+        guard let recovery = setup.recovery else { return .notConnected }
+        return recovery.sleepHours.flatMap { RecoveryScore(measures: [.sleep(hours: $0)]) }
+            .map { .ready($0) } ?? .noData
+    }
 
     static func loadAll() throws -> [EvalCase] {
         let url = Bundle(for: BundleMarker.self).url(

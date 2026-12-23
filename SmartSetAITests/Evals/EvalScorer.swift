@@ -69,6 +69,9 @@ struct EvalScorer {
            !replies.contains(where: { $0.contains(missing) && $0.contains("?") }) {
             problems.append("didn't ask for \(missing)")
         }
+        for text in expect.mentions ?? [] where !replies.contains(where: { $0.contains(text) }) {
+            problems.append("didn't mention \(text)")
+        }
         if expect.noCards == true, !cards.isEmpty { problems.append("showed a card") }
         if let set = expect.loggedSet { problems += setProblems(set, cards: cards) }
         if let plan = expect.plan { problems += planProblems(plan, cards: cards) }
@@ -188,6 +191,7 @@ struct EvalScorer {
         switch card.content {
         case .recommendation(_, let title, let reason):
             weights(in: "\(title ?? ""). \(reason)", unit: unit)
+        case .recovery(let advice): weights(in: advice, unit: unit)
         case .set(let set): [(unit.fromKg(set.weightKg) * 100).rounded() / 100]
         case .plan: []
         }

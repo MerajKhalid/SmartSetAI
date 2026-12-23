@@ -4,11 +4,11 @@ import XCTest
 
 @MainActor
 final class EvalCaseTests: XCTestCase {
-    func testThereAreFiftyDifferentCases() throws {
+    func testThereAreFiftyFiveDifferentCases() throws {
         let cases = try EvalCase.loadAll()
-        XCTAssertEqual(cases.count, 50)
-        XCTAssertEqual(Set(cases.map(\.id)).count, 50)
-        XCTAssertEqual(cases.filter(\.heldOut).count, 15)
+        XCTAssertEqual(cases.count, 55)
+        XCTAssertEqual(Set(cases.map(\.id)).count, 55)
+        XCTAssertEqual(cases.filter(\.heldOut).count, 17)
         XCTAssertTrue(cases.allSatisfy { !$0.messages.isEmpty })
     }
 

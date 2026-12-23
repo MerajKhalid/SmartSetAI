@@ -52,6 +52,12 @@ final class EvalScorerTests: XCTestCase {
         )
     }
 
+    func testMentions() throws {
+        let rule = #""mentions": ["low"]"#
+        XCTAssertEqual(try problems(rule, reply: "Low, so take it easy."), [])
+        XCTAssertEqual(try problems(rule, reply: "You're fully recovered!").count, 1)
+    }
+
     func testReadsWeightsInDifferentForms() {
         XCTAssertEqual(EvalScorer.weights(in: "Use 20-25 lbs", unit: .lb), [20, 25])
         XCTAssertEqual(EvalScorer.weights(in: "Use 1,000 lb", unit: .lb), [1000])

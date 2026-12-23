@@ -47,7 +47,7 @@ final class CoachEvalTests: XCTestCase {
         let repository = try evalCase.makeRepository(now: start)
         let toolbox = CoachToolbox(
             repository: repository, settings: { CoachSettings(unit: evalCase.unit) },
-            locale: Locale(identifier: "en_US")
+            recovery: { evalCase.recovery }, locale: Locale(identifier: "en_US")
         )
         var tools: [String] = []
         toolbox.onToolCall = { tools.append($0) }
@@ -88,6 +88,7 @@ final class CoachEvalTests: XCTestCase {
         switch card.content {
         case .recommendation(let exercise, let title, let reason):
             "\(exercise): \(title ?? "no weight"). \(reason)"
+        case .recovery(let advice): advice
         case .set(let set):
             "Log \(set.exercise), \(WeightUnit.lb.format(kg: set.weightKg)) × \(set.reps)"
         case .plan(let plan):

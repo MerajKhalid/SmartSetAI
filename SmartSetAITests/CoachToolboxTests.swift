@@ -7,6 +7,7 @@ import XCTest
 final class CoachToolboxTests: XCTestCase {
     private var repository: FakeWorkoutRepository!
     private var settings = CoachSettings(unit: .lb)
+    private var recovery = RecoveryStatus.notConnected
     private var toolbox: CoachToolbox!
     private let day1 = Date(timeIntervalSince1970: 1_750_000_000)
     private var day2: Date { day1.addingTimeInterval(86_400) }
@@ -14,9 +15,10 @@ final class CoachToolboxTests: XCTestCase {
     override func setUp() async throws {
         repository = try FakeWorkoutRepository()
         settings = CoachSettings(unit: .lb)
+        recovery = .notConnected
         toolbox = CoachToolbox(
             repository: repository, settings: { [unowned self] in settings },
-            locale: Locale(identifier: "en_US"), now: { [day2] in day2 }
+            recovery: { [unowned self] in recovery }, locale: Locale(identifier: "en_US"), now: { [day2] in day2 }
         )
     }
 
@@ -86,8 +88,54 @@ final class CoachToolboxTests: XCTestCase {
         XCTAssertTrue(try toolbox.workoutHistory(exercise: "Leg Press").contains("never been logged"))
     }
 
-    func testRecoveryIsAStub() {
-        XCTAssertTrue(toolbox.recoveryStatus().contains("isn't available"))
+    private func slept(_ hours: Double) throws -> RecoveryStatus {
+        .ready(try XCTUnwrap(RecoveryScore(measures: [.sleep(hours: hours)])))
+    }
+
+    func testRecoveryStatus() throws {
+        XCTAssertTrue(try toolbox.recoveryStatus().contains("turn on Connect Apple Health"))
+        recovery = .noData
+        XCTAssertTrue(try toolbox.recoveryStatus().contains("No recovery data found"))
+        recovery = try slept(8)
+        XCTAssertEqual(
+            try toolbox.recoveryStatus(),
+            "Recovery score: 100 out of 100 (good). Sleep: Slept 8 h (goal: 8 h). "
+                + "You're ready to train as usual."
+        )
+        recovery = try slept(4.5)
+        let low = try toolbox.recoveryStatus()
+        XCTAssertTrue(low.contains("(low)"), low)
+        XCTAssertTrue(low.contains("It's up to you."), low)
+    }
+
+    /// Recovery is only advice. The engine alone decides the weight.
+    func testRecoveryNeverChangesTheWeight() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(kg(135), 9)])])
+        let expected = try toolbox.recommendation(for: "Bench")
+        let expectedText = try toolbox.progressionRecommendation(exercise: "Bench")
+        let expectedCards = toolbox.takeCards().map(\.content)
+        XCTAssertEqual(expectedCards.count, 1)
+
+        for status in [try slept(8), try slept(6), try slept(4), .noData, .loading, .failed] {
+            recovery = status
+            XCTAssertEqual(try toolbox.recommendation(for: "Bench"), expected)
+            // Asked twice, but each card is only shown once.
+            _ = try toolbox.progressionRecommendation(exercise: "Bench")
+            XCTAssertEqual(try toolbox.progressionRecommendation(exercise: "Bench"), expectedText)
+            let advice = status.score?.advice.map { [CoachCard.Content.recovery(advice: $0)] } ?? []
+            let cards = toolbox.takeCards()
+            XCTAssertEqual(cards.map(\.content), expectedCards + advice)
+            XCTAssertFalse(cards.contains(where: \.needsConfirming))
+        }
+    }
+
+    func testNoRecoveryAdviceWhenHurt() throws {
+        try repository.logWorkout(at: day1, [("Bench", [(kg(135), 9)])])
+        recovery = try slept(4)
+        toolbox.isUserHurt = true
+        XCTAssertThrowsError(try toolbox.recoveryStatus())
+        XCTAssertThrowsError(try toolbox.progressionRecommendation(exercise: "Bench"))
+        XCTAssertTrue(toolbox.cards.isEmpty)
     }
 
     // MARK: Logging a set
@@ -275,7 +323,7 @@ final class CoachToolboxTests: XCTestCase {
         let tool = RecoveryTool(toolbox: toolbox)
         for _ in 0..<CoachToolbox.maxToolCalls {
             let text = try await tool.call(arguments: .init())
-            XCTAssertEqual(text, toolbox.recoveryStatus())
+            XCTAssertEqual(text, try toolbox.recoveryStatus())
         }
         // First it's told to stop, and then the reply ends.
         let warning = try await tool.call(arguments: .init())
@@ -288,7 +336,7 @@ final class CoachToolboxTests: XCTestCase {
         // The next message starts again from zero.
         toolbox.clearCards()
         let text = try await tool.call(arguments: .init())
-        XCTAssertEqual(text, toolbox.recoveryStatus())
+        XCTAssertEqual(text, try toolbox.recoveryStatus())
     }
 
     func testToolNames() {
