@@ -5,6 +5,10 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
     /// Kept because a context doesn't keep its container alive, and crashes once it's gone.
     private let container: ModelContainer
     private let context: ModelContext
+    /// Called after every save, whichever screen or coach action caused it.
+    var onChange: ((SavedChange) -> Void)?
+    /// What the save under way will report.
+    private var change = SavedChange()
 
     init(container: ModelContainer) {
         self.container = container
@@ -216,9 +220,11 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
     ) throws {
         try saving {
             let set = try found(set(id: id))
+            let isNewlyDone = isCompleted && !set.isCompleted
             set.weightKg = weightKg
             set.reps = reps
             set.isCompleted = isCompleted
+            if isNewlyDone { noteSetDone(in: set.session) }
         }
     }
 
@@ -262,6 +268,7 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
             set.weightKg = weightKg
             set.reps = reps
             set.isCompleted = true
+            noteSetDone(in: session)
         }
     }
 
@@ -309,14 +316,22 @@ final class SwiftDataWorkoutRepository: WorkoutRepository {
 
     /// Saves all of the changes or none, so a failure can't leave half a workout behind.
     private func saving<T>(_ changes: () throws -> T) throws -> T {
+        change = SavedChange()
+        let result: T
         do {
-            let result = try changes()
+            result = try changes()
             try context.save()
-            return result
         } catch {
             context.rollback()
             throw error
         }
+        onChange?(change)
+        return result
+    }
+
+    private func noteSetDone(in session: WorkoutSession?) {
+        guard let session, session.isActive else { return }
+        change.shouldRest = session.sets.contains { !$0.isCompleted }
     }
 
     private func found<T>(_ item: T?) throws -> T {

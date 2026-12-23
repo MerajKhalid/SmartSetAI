@@ -7,6 +7,12 @@ struct PlannedExercise: Hashable {
     var setCount: Int
 }
 
+/// Reported after something is saved.
+struct SavedChange: Equatable {
+    /// True when a set of the workout in progress was just done, and there are more to do.
+    var shouldRest = false
+}
+
 /// Everything view models can do with saved workouts. Tests swap in one that can fail.
 protocol WorkoutRepository {
     // MARK: Saved workouts
