@@ -32,7 +32,7 @@ struct EquipmentChecklist: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         } footer: {
-            Text(footer)
+            SectionFooter(footer)
         }
     }
 }

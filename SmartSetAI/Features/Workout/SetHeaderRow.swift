@@ -20,6 +20,8 @@ struct SetHeaderRow: View {
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(.secondary)
+        // The columns can't get wider, so larger words would break apart.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(.horizontal, Theme.Space.s)
         .listRowInsets(.init(top: 0, leading: Theme.Space.s, bottom: 0, trailing: Theme.Space.s))
         .accessibilityHidden(true)

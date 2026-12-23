@@ -41,12 +41,16 @@ struct WorkoutHeader: View {
                 .fixedSize()
         } else {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Text(summary.startedAt, format: .dateTime.month().day().year()).heroTitleStyle()
-                if let duration = summary.durationText {
-                    Label(duration, systemImage: "clock").font(.headline)
-                }
+                Text(summary.startedAt, format: dateFormat).heroTitleStyle()
+                if let duration = summary.durationText { Text(duration).font(.headline) }
             }
         }
+    }
+
+    /// The year only when it isn't this one, to fit on one line.
+    private var dateFormat: Date.FormatStyle {
+        let isThisYear = Calendar.current.isDate(summary.startedAt, equalTo: .now, toGranularity: .year)
+        return isThisYear ? .dateTime.month().day() : .dateTime.month().day().year()
     }
 
     private var progress: some View {

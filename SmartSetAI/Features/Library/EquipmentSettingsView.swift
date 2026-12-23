@@ -15,7 +15,9 @@ struct EquipmentSettingsView: View {
                         and dip bars. Some body weight exercises, such as pull-ups, still need a bar.
                         """
                 )
+                .listRowBackground(Color.surface)
             }
+            .onBackdrop()
             .navigationTitle("My Equipment")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

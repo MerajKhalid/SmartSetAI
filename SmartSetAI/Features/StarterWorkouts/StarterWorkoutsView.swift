@@ -5,18 +5,28 @@ struct StarterWorkoutsLink: Hashable {}
 
 struct StarterWorkoutsView: View {
     var body: some View {
-        List(StarterWorkout.all) { workout in
-            NavigationLink(value: workout) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(workout.name).font(.headline)
-                    Text(workout.summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(spacing: Theme.Space.l) {
+                ForEach(StarterWorkout.all) { workout in
+                    NavigationLink(value: workout) {
+                        HStack(spacing: Theme.Space.l) {
+                            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                                Text(workout.name).font(.title3.bold())
+                                Text(workout.summary)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                            IconCircle(systemImage: "dumbbell.fill")
+                        }
+                        .card()
+                    }
+                    .buttonStyle(.card)
                 }
             }
-            .listRowBackground(Color.surface)
+            .padding(Theme.Space.l)
         }
-        .scrollContentBackground(.hidden)
         .background(Backdrop())
         .navigationTitle("Starter Workouts")
     }

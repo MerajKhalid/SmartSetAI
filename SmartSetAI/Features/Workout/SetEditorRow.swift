@@ -23,6 +23,8 @@ struct SetEditorRow: View {
             }
         }
         .padding(Theme.Space.s)
+        // Any larger, and three digits wouldn't fit next to the reps.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .background { rowFill }
         .animation(.smooth(duration: 0.35), value: set.isCompleted)
         .animation(.snappy, value: isNext)

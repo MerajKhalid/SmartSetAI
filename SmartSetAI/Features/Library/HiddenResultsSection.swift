@@ -20,9 +20,9 @@ struct HiddenResultsSection<Alternative: View, Original: View>: View {
                     )
                 }
             } header: {
-                Text("Hidden results")
+                SectionHeader("Hidden results")
             } footer: {
-                Text("These need equipment you don't have. Tap one to see alternatives.")
+                SectionFooter("These need equipment you don't have. Tap one to see alternatives.")
             }
         }
     }
@@ -49,8 +49,8 @@ private struct HiddenResult<Alternative: View, Original: View>: View {
                 original(exercise)
             }
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(exercise.name)
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text(exercise.name).font(.headline)
                 NeedsEquipmentLabel(equipment: exercise.equipment)
             }
         }

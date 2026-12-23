@@ -20,29 +20,24 @@ struct SavedWorkoutView: View {
     var body: some View {
         List {
             Section {
-                Button("Start Workout", systemImage: "play.fill") {
-                    if let link = viewModel.start() { onStart(link) }
-                }
-                .buttonStyle(.primary)
-                .disabled(!viewModel.canStart)
+                StartCard(
+                    exercises: viewModel.workout?.exercises ?? [], canStart: viewModel.canStart,
+                    onStart: start
+                )
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
-            } footer: {
-                if !viewModel.canStart {
-                    Text("Finish your current workout before starting another.")
-                }
             }
-            Section("Exercises") {
-                ForEach(viewModel.workout?.exercises ?? [], id: \.name) { exercise in
-                    LabeledContent(exercise.name) {
-                        Text("^[\(exercise.setCount) set](inflect: true)")
-                    }
+            Section {
+                ForEach(viewModel.workout?.exercises ?? [], id: \.name) {
+                    PlannedExerciseRow(exercise: $0)
                 }
+            } header: {
+                SectionHeader("Exercises")
             }
             .listRowBackground(Color.surface)
         }
-        .scrollContentBackground(.hidden)
-        .background(Backdrop())
+        .contentMargins(.top, Theme.Space.s, for: .scrollContent)
+        .onBackdrop()
         .navigationTitle(viewModel.workout?.name ?? "")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -70,5 +65,9 @@ struct SavedWorkoutView: View {
         .onChange(of: viewModel.isGone) { _, isGone in
             if isGone { dismiss() }
         }
+    }
+
+    private func start() {
+        if let link = viewModel.start() { onStart(link) }
     }
 }

@@ -28,44 +28,52 @@ struct AddExerciseView: View {
         let library = viewModel.libraryResults(available: available)
         NavigationStack {
             Form {
-                if let custom = viewModel.customName(available: available) {
-                    Section {
-                        Button("\(verb) “\(custom)”", systemImage: "plus") { pick(custom) }
-                    } footer: {
-                        Text("Creates it as your own exercise.")
-                    }
-                }
-                // Folded away so that search results stay visible above the keyboard.
-                DisclosureGroup(filtersTitle) { LibraryFilters(viewModel: viewModel.filters) }
-                if !saved.isEmpty {
-                    Section("Your exercises") {
-                        ForEach(saved, id: \.self) { name in
-                            Button(name) { pick(name) }
+                Group {
+                    if let custom = viewModel.customName(available: available) {
+                        Section {
+                            Button("\(verb) “\(custom)”", systemImage: "plus") { pick(custom) }
+                        } footer: {
+                            SectionFooter("Creates it as your own exercise.")
                         }
                     }
-                }
-                if !library.isEmpty {
-                    Section("Library") {
-                        ForEach(library) { exercise in
-                            Button { pick(exercise.name) } label: {
-                                LibraryExerciseRow(exercise: exercise, available: available)
+                    // Folded away so that search results stay visible above the keyboard.
+                    DisclosureGroup(filtersTitle) { LibraryFilters(viewModel: viewModel.filters) }
+                    if !saved.isEmpty {
+                        Section {
+                            ForEach(saved, id: \.self) { name in
+                                Button(name) { pick(name) }
                             }
-                            .tint(.primary)
+                        } header: {
+                            SectionHeader("Your exercises")
                         }
                     }
-                }
-                HiddenResultsSection(
-                    exercises: viewModel.filters.hiddenResults(available: available),
-                    alternatives: { viewModel.alternatives(to: $0, available: available) }
-                ) { alternative in
-                    Button { add(alternative.name) } label: {
-                        LibraryExerciseRow(exercise: alternative, available: available)
+                    if !library.isEmpty {
+                        Section {
+                            ForEach(library) { exercise in
+                                Button { pick(exercise.name) } label: {
+                                    LibraryExerciseRow(exercise: exercise, available: available)
+                                }
+                                .tint(.primary)
+                            }
+                        } header: {
+                            SectionHeader("Library")
+                        }
                     }
-                    .tint(.primary)
-                } original: { exercise in
-                    Button("\(verb) \(exercise.name) Anyway") { add(exercise.name) }
+                    HiddenResultsSection(
+                        exercises: viewModel.filters.hiddenResults(available: available),
+                        alternatives: { viewModel.alternatives(to: $0, available: available) }
+                    ) { alternative in
+                        Button { add(alternative.name) } label: {
+                            LibraryExerciseRow(exercise: alternative, available: available)
+                        }
+                        .tint(.primary)
+                    } original: { exercise in
+                        Button("\(verb) \(exercise.name) Anyway") { add(exercise.name) }
+                    }
                 }
+                .listRowBackground(Color.surface)
             }
+            .onBackdrop()
             .navigationTitle(isSwapping ? "Swap Exercise" : "Add Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(

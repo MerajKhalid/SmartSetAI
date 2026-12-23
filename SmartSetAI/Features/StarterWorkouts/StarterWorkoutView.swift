@@ -23,42 +23,37 @@ struct StarterWorkoutView: View {
     var body: some View {
         List {
             Section {
-                Button("Start Workout", systemImage: "play.fill") {
-                    if let link = viewModel.start() { onStart(link) }
-                }
-                .buttonStyle(.primary)
-                .disabled(!viewModel.canStart)
+                StartCard(
+                    exercises: viewModel.workout.exercises, canStart: viewModel.canStart,
+                    note: viewModel.isSaved
+                        ? "You already have a saved workout with this name, so Start uses yours."
+                        : "Starting it also adds it to your saved workouts.",
+                    onStart: start
+                )
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
-                Button("Customize First", systemImage: "pencil") { isCustomizing = true }
-                    .listRowBackground(Color.surface)
-            } footer: {
-                if !viewModel.canStart {
-                    Text("Finish your current workout before starting another.")
-                } else if viewModel.isSaved {
-                    Text("You already have a saved workout with this name, so Start uses yours.")
-                } else {
-                    Text("Starting it also adds it to your saved workouts.")
-                }
             }
-            Section("Exercises") {
+            Section {
+                Button("Customize First", systemImage: "pencil") { isCustomizing = true }
+                    .buttonStyle(.secondary)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+            Section {
                 ForEach(viewModel.workout.exercises, id: \.name) { exercise in
-                    VStack(alignment: .leading, spacing: 4) {
-                        LabeledContent(exercise.name) {
-                            Text("^[\(exercise.setCount) set](inflect: true)")
-                        }
-                        if let missing = viewModel.missingEquipment(
-                            for: exercise, available: available
-                        ) {
-                            NeedsEquipmentLabel(equipment: missing)
-                        }
-                    }
+                    PlannedExerciseRow(
+                        exercise: exercise,
+                        missing: viewModel.missingEquipment(for: exercise, available: available)
+                    )
                 }
+            } header: {
+                SectionHeader("Exercises")
             }
             .listRowBackground(Color.surface)
         }
-        .scrollContentBackground(.hidden)
-        .background(Backdrop())
+        .listSectionSpacing(Theme.Space.l)
+        .contentMargins(.top, Theme.Space.s, for: .scrollContent)
+        .onBackdrop()
         .navigationTitle(viewModel.workout.name)
         .sheet(isPresented: $isCustomizing) {
             SavedWorkoutEditorView(
@@ -67,5 +62,9 @@ struct StarterWorkoutView: View {
         }
         .errorAlert($viewModel.errorMessage)
         .onAppear { viewModel.load() }
+    }
+
+    private func start() {
+        if let link = viewModel.start() { onStart(link) }
     }
 }

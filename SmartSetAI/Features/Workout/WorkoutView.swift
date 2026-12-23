@@ -56,8 +56,7 @@ struct WorkoutView: View {
         }
         .listSectionSpacing(Theme.Space.l)
         .contentMargins(.top, Theme.Space.s, for: .scrollContent)
-        .scrollContentBackground(.hidden)
-        .background(Backdrop())
+        .onBackdrop()
         .sensoryFeedback(trigger: viewModel.completedSetCount) { old, new in
             new > old ? .success : nil
         }
@@ -179,6 +178,8 @@ struct WorkoutView: View {
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
             .font(.subheadline.weight(.semibold))
+            // Both have to fit on one line.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .padding(.vertical, Theme.Space.xs)
         }
         .listRowSeparator(.hidden)
@@ -239,7 +240,11 @@ struct WorkoutView: View {
     }
 
     private func lastTimeText(_ sets: [SetRow]) -> String {
-        sets.map { "\(viewModel.unit.format(kg: $0.weightKg)) × \($0.reps)" }
+        // "0 lb × 12" would be an odd way to say 12 pushups.
+        sets.map {
+            $0.weightKg > 0
+                ? "\(viewModel.unit.format(kg: $0.weightKg)) × \($0.reps)" : FormText.reps($0.reps)
+        }
             .joined(separator: ", ")
     }
 }

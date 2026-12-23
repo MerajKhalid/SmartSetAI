@@ -7,26 +7,24 @@ struct LibraryExerciseView: View {
 
     var body: some View {
         List {
-            if !available[exercise.equipment] { substitutes }
             Section {
-                LabeledContent("Main muscle", value: list(exercise.primaryMuscles))
-                if !exercise.secondaryMuscles.isEmpty {
-                    LabeledContent("Also works", value: list(exercise.secondaryMuscles))
-                }
-                LabeledContent("Equipment", value: exercise.equipment.displayName)
-                LabeledContent("Level", value: exercise.level.capitalized)
+                LibraryExerciseHeader(exercise: exercise)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
+            if !available[exercise.equipment] { substitutes }
             if !exercise.instructions.isEmpty {
-                Section("How to do it") {
-                    ForEach(Array(exercise.instructions.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("\(index + 1).").foregroundStyle(.secondary)
-                            Text(step)
-                        }
-                    }
+                Section {
+                    NumberedSteps(steps: exercise.instructions)
+                } header: {
+                    SectionHeader("How to do it")
                 }
+                .listRowBackground(Color.surface)
             }
         }
+        .listSectionSpacing(Theme.Space.l)
+        .contentMargins(.top, Theme.Space.s, for: .scrollContent)
+        .onBackdrop()
         .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -41,13 +39,10 @@ struct LibraryExerciseView: View {
                 }
             }
         } header: {
-            Text("Try instead")
+            SectionHeader("Try instead")
         } footer: {
-            if options.isEmpty { Text("Nothing similar works with the equipment you have.") }
+            if options.isEmpty { SectionFooter("Nothing similar works with the equipment you have.") }
         }
-    }
-
-    private func list(_ muscles: [Muscle]) -> String {
-        muscles.map(\.displayName).formatted(.list(type: .and))
+        .listRowBackground(Color.surface)
     }
 }

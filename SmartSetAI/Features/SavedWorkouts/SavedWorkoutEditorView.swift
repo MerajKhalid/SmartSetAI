@@ -25,20 +25,25 @@ struct SavedWorkoutEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Name") {
+                Section {
                     TextField("Such as Push Day", text: $viewModel.name)
                         .textInputAutocapitalization(.words)
                         .accessibilityIdentifier("workoutNameField")
+                } header: {
+                    SectionHeader("Name")
                 }
+                .listRowBackground(Color.surface)
                 Section {
                     ForEach($viewModel.exercises, id: \.name) { $exercise in
                         VStack(alignment: .leading) {
                             Stepper(value: $exercise.setCount, in: 1...20) {
-                                VStack(alignment: .leading) {
-                                    Text(exercise.name)
-                                    Text("^[\(exercise.setCount) set](inflect: true)")
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(exercise.name).font(.headline)
+                                    StatBlock(
+                                        value: exercise.setCount.formatted(),
+                                        label: exercise.setCount == 1 ? "set" : "sets", font: .figure
+                                    )
+                                    .fixedSize()
                                 }
                             }
                             HStack {
@@ -61,11 +66,13 @@ struct SavedWorkoutEditorView: View {
                         isAddingExercise = true
                     }
                 } header: {
-                    Text("Exercises")
+                    SectionHeader("Exercises")
                 } footer: {
-                    Text("Swipe to remove an exercise. Touch and hold to reorder.")
+                    SectionFooter("Swipe to remove an exercise. Touch and hold to reorder.")
                 }
+                .listRowBackground(Color.surface)
             }
+            .onBackdrop()
             .navigationTitle(viewModel.isNew ? "Create Workout" : "Edit Workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

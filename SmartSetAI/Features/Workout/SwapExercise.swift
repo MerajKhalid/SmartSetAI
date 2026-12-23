@@ -90,12 +90,15 @@ struct SwapExerciseView: View {
                         Text("Nothing similar found").foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text("Instead of \(exerciseName)")
+                    SectionHeader("Instead of \(exerciseName)")
                 } footer: {
-                    Text("Only shows exercises you have the equipment for.")
+                    SectionFooter("Only shows exercises you have the equipment for.")
                 }
+                .listRowBackground(Color.surface)
                 Button("Browse All", systemImage: "magnifyingglass") { source = .all }
+                    .listRowBackground(Color.surface)
             }
+            .onBackdrop()
             .navigationTitle("Similar Exercises")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
