@@ -16,11 +16,24 @@ struct SetDraft: Identifiable, Equatable {
     var formText: String?
 
     var isValid: Bool { weightKg != nil && reps != nil }
+    /// What still needs typing before the set can be marked done.
+    var missingField: SetField? {
+        if weightKg == nil { return .weight(id) }
+        return reps == nil ? .reps(id) : nil
+    }
+}
+
+/// A text field in the workout, so the keyboard can be sent to it.
+enum SetField: Hashable {
+    case weight(PersistentIdentifier)
+    case reps(PersistentIdentifier)
 }
 
 struct WorkoutEntry: Identifiable {
     let id: PersistentIdentifier
     let exercise: ExerciseLink
+    /// Any weight is then extra, such as a belt.
+    let usesBodyWeight: Bool
     /// What was lifted the last time this exercise was done.
     let lastTime: [SetRow]
     /// What earlier workouts suggest. Nil when suggestions are off or the workout is over.
@@ -79,8 +92,17 @@ final class WorkoutViewModel {
         numberFormatter.locale = locale
     }
 
+    var setCount: Int { entries.reduce(0) { $0 + $1.sets.count } }
+
+    var completedSetCount: Int { setCount - unfinishedSetCount }
+
     var unfinishedSetCount: Int {
         entries.flatMap(\.sets).filter { !$0.isCompleted }.count
+    }
+
+    /// The first set still to do, so its row can stand out.
+    var nextSetID: PersistentIdentifier? {
+        isActive ? entries.flatMap(\.sets).first { !$0.isCompleted }?.id : nil
     }
 
     /// - Parameter repRange: The reps to aim for, or nil to show no suggestions.
@@ -172,14 +194,20 @@ final class WorkoutViewModel {
         }
     }
 
-    func toggleCompleted(set id: PersistentIdentifier) {
+    /// Returns the field to fill in first, if the set can't be marked done yet.
+    @discardableResult
+    func toggleCompleted(set id: PersistentIdentifier) -> SetField? {
+        var missing: SetField?
         edit(id) { set in
             if set.isCompleted {
                 set.isCompleted = false
             } else if set.isValid {
                 set.isCompleted = true
+            } else {
+                missing = set.missingField
             }
         }
+        return missing
     }
 
     // MARK: - Form check
@@ -286,6 +314,7 @@ final class WorkoutViewModel {
                 return WorkoutEntry(
                     id: entry.persistentModelID,
                     exercise: ExerciseLink(id: exercise.persistentModelID, name: exercise.name),
+                    usesBodyWeight: usesBodyWeight,
                     lastTime: try repository.previousSets(for: entry).map { SetRow($0) },
                     startingRecommendation: try advisor?.startingRecommendation(
                         for: exercise.name, from: repository.history(for: entry), on: workout.date

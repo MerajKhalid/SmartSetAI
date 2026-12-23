@@ -23,8 +23,10 @@ struct SavedWorkoutView: View {
                 Button("Start Workout", systemImage: "play.fill") {
                     if let link = viewModel.start() { onStart(link) }
                 }
-                .font(.headline)
+                .buttonStyle(.primary)
                 .disabled(!viewModel.canStart)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             } footer: {
                 if !viewModel.canStart {
                     Text("Finish your current workout before starting another.")
@@ -37,7 +39,10 @@ struct SavedWorkoutView: View {
                     }
                 }
             }
+            .listRowBackground(Color.surface)
         }
+        .scrollContentBackground(.hidden)
+        .background(Backdrop())
         .navigationTitle(viewModel.workout?.name ?? "")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

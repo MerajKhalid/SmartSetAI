@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The soft teal light behind a screen. It fades out before the bottom, where lists are read.
+/// The soft teal and navy light behind a whole screen. It's calmest in the middle.
 struct Backdrop: View {
     var body: some View {
         MeshGradient(
@@ -14,8 +14,8 @@ struct Backdrop: View {
             colors: [
                 .backdropDeep, .backdropGlow, .backdropGlow,
                 .backdropDeep, .backdropGlow, .backdropDeep,
-                .backdropBase, .backdropBase, .backdropBase,
-                .backdropBase, .backdropBase, .backdropBase
+                .backdropBase, .backdropDeep, .backdropBase,
+                .backdropGlow, .backdropDeep, .backdropGlow
             ]
         )
         .ignoresSafeArea()

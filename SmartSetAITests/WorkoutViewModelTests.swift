@@ -63,6 +63,40 @@ final class WorkoutViewModelTests: XCTestCase {
         }
     }
 
+    func testMarkingDoneSaysWhatIsMissing() throws {
+        let viewModel = try makeViewModel()
+        let id = try firstSet(viewModel).id
+        XCTAssertEqual(viewModel.toggleCompleted(set: id), .weight(id))
+        try fill(viewModel, weight: "60", reps: "")
+        XCTAssertEqual(viewModel.toggleCompleted(set: id), .reps(id))
+        try fill(viewModel, weight: "60", reps: "8")
+        XCTAssertNil(viewModel.toggleCompleted(set: id))
+        XCTAssertTrue(try firstSet(viewModel).isCompleted)
+    }
+
+    func testBodyWeightSquatOnlyAsksForReps() throws {
+        let viewModel = try makeViewModel()
+        viewModel.addExercise(named: "Bodyweight Squat")
+        let id = viewModel.entries[1].sets[0].id
+        XCTAssertTrue(viewModel.entries[1].usesBodyWeight)
+        XCTAssertEqual(viewModel.toggleCompleted(set: id), .reps(id))
+        viewModel.setReps("15", forSet: id)
+        XCTAssertNil(viewModel.toggleCompleted(set: id))
+        XCTAssertTrue(viewModel.entries[1].sets[0].isCompleted)
+    }
+
+    func testCountsDoneSetsAndFindsTheNext() throws {
+        let viewModel = try makeViewModel()
+        viewModel.addSet(toEntry: viewModel.entries[0].id)
+        let sets = viewModel.entries[0].sets
+        XCTAssertEqual(viewModel.nextSetID, sets[0].id)
+        try fill(viewModel, weight: "60", reps: "8")
+        viewModel.toggleCompleted(set: sets[0].id)
+        XCTAssertEqual(viewModel.nextSetID, sets[1].id)
+        XCTAssertEqual(viewModel.completedSetCount, 1)
+        XCTAssertEqual(viewModel.setCount, 2)
+    }
+
     func testCompletingSavesTheSet() throws {
         let viewModel = try makeViewModel(unit: .lb)
         try fill(viewModel, weight: "100", reps: "8")

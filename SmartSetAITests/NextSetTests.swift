@@ -25,8 +25,8 @@ final class NextSetTests: XCTestCase {
         )
     }
 
-    private func next(in workout: WorkoutSession) throws -> NextSet? {
-        try NextSet.find(in: workout, previousSets: repository.previousSets)
+    private func next(in workout: WorkoutSession) -> NextSet? {
+        NextSet.find(in: workout)
     }
 
     func testStartsWithTheFirstSet() throws {
@@ -38,7 +38,6 @@ final class NextSetTests: XCTestCase {
         XCTAssertEqual(next.setCount, 3)
         XCTAssertEqual(next.weightKg, 60)
         XCTAssertEqual(next.reps, 8)
-        XCTAssertTrue(next.canLog)
     }
 
     func testSkipsDoneSetsAndExercises() throws {
@@ -53,33 +52,10 @@ final class NextSetTests: XCTestCase {
     func testNoneWhenAllDoneOrEmpty() throws {
         let workout = try start([("Bench", 1)])
         try fill(workout, exercise: 0, set: 0, kg: 60, reps: 8, done: true)
-        XCTAssertNil(try next(in: workout))
+        XCTAssertNil(next(in: workout))
         try repository.finishWorkout(id: workout.persistentModelID, at: .now)
 
         let empty = try repository.startWorkout(fromSaved: nil, at: .now)
         XCTAssertNil(try next(in: XCTUnwrap(repository.workout(id: empty))))
-    }
-
-    func testCannotLogMissingNumbers() throws {
-        let workout = try start([("Bench", 1)])
-        XCTAssertEqual(try next(in: workout)?.canLog, false)
-        try fill(workout, exercise: 0, set: 0, kg: 0, reps: 8, done: false)
-        XCTAssertEqual(try next(in: workout)?.canLog, false)
-        try fill(workout, exercise: 0, set: 0, kg: 60, reps: 0, done: false)
-        XCTAssertEqual(try next(in: workout)?.canLog, false)
-    }
-
-    func testBodyWeightNeedsOnlyReps() throws {
-        let workout = try start([("Pushups", 1)])
-        XCTAssertEqual(try next(in: workout)?.canLog, false)
-        try fill(workout, exercise: 0, set: 0, kg: 0, reps: 12, done: false)
-        XCTAssertEqual(try next(in: workout)?.canLog, true)
-    }
-
-    func testMadeUpExerciseDoneWithoutWeightBefore() throws {
-        try repository.logWorkout(at: .now.addingTimeInterval(-86_400), [("My Dips", [(0, 10)])])
-        let workout = try start([("My Dips", 1)])
-        try fill(workout, exercise: 0, set: 0, kg: 0, reps: 10, done: false)
-        XCTAssertEqual(try next(in: workout)?.canLog, true)
     }
 }

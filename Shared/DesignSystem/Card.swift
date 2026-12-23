@@ -9,8 +9,8 @@ extension View {
     }
 
     /// The screen's main card.
-    func heroCard() -> some View {
-        padding(Theme.Space.xl)
+    func heroCard(padding: CGFloat = Theme.Space.xl) -> some View {
+        self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(.white)
             .background(HeroBackground())

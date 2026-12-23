@@ -9,7 +9,7 @@ struct WorkoutView: View {
     @State private var formResult: (result: FormResult, set: FormCheckRequest.ID)?
     @State private var isConfirmingFinish = false
     @State private var isConfirmingDelete = false
-    @FocusState private var isTyping: Bool
+    @FocusState private var focus: SetField?
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
     @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
     @AppStorage(RepRange.suggestionsKey) private var suggests = true
@@ -30,10 +30,18 @@ struct WorkoutView: View {
     var body: some View {
         List {
             if let summary = viewModel.summary {
-                Section { timeRow(summary) }
+                Section {
+                    WorkoutHeader(
+                        summary: summary, isActive: viewModel.isActive,
+                        completed: viewModel.completedSetCount, total: viewModel.setCount
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
             }
             if viewModel.isActive, let advice = recovery.status.score?.advice {
                 Section { RecoveryAdviceLabel(advice: advice) }
+                    .listRowBackground(Color.surface)
             }
             ForEach(viewModel.entries) { entrySection($0) }
             Section {
@@ -41,15 +49,25 @@ struct WorkoutView: View {
                     viewModel.exerciseFilters.startNextSearch()
                     isAddingExercise = true
                 }
+                .buttonStyle(.primary)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
+        }
+        .listSectionSpacing(Theme.Space.l)
+        .scrollContentBackground(.hidden)
+        .background(Backdrop())
+        .sensoryFeedback(trigger: viewModel.completedSetCount) { old, new in
+            new > old ? .success : nil
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // Hidden while typing, where the keyboard leaves little room.
-            if viewModel.isActive, !isTyping, let rest = restTimer.rest {
+            if viewModel.isActive, focus == nil, let rest = restTimer.rest {
                 RestBar(timer: restTimer, rest: rest)
             }
         }
         .navigationTitle(viewModel.summary?.name ?? "")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .sheet(isPresented: $isAddingExercise) {
             AddExerciseView(
@@ -94,27 +112,11 @@ struct WorkoutView: View {
         }
     }
 
-    @ViewBuilder
-    private func timeRow(_ summary: WorkoutSummary) -> some View {
-        if viewModel.isActive {
-            LabeledContent("Workout time") {
-                WorkoutTimer(startedAt: summary.startedAt).font(.title3.bold())
-            }
-        } else {
-            LabeledContent("Date") {
-                Text(summary.startedAt, format: .dateTime.month().day().year())
-            }
-            if let duration = summary.durationText {
-                LabeledContent("Workout time", value: duration)
-            }
-        }
-    }
-
     private func entrySection(_ entry: WorkoutEntry) -> some View {
         Section {
             NavigationLink(value: entry.exercise) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(entry.exercise.name).font(.headline)
+                VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                    Text(entry.exercise.name).font(.title3.bold())
                     if !entry.lastTime.isEmpty {
                         Text("Last time: \(lastTimeText(entry.lastTime))")
                             .font(.subheadline)
@@ -132,12 +134,12 @@ struct WorkoutView: View {
                 NeedsEquipmentLabel(equipment: missing)
             }
             if !entry.sets.isEmpty {
-                SetHeaderRow(unit: viewModel.unit)
+                SetHeaderRow(unit: viewModel.unit, usesBodyWeight: entry.usesBodyWeight)
             }
             ForEach(Array(entry.sets.enumerated()), id: \.element.id) { index, set in
                 SetEditorRow(
                     number: index + 1, exerciseName: entry.exercise.name,
-                    set: set, viewModel: viewModel, focus: $isTyping
+                    set: set, isNext: set.id == viewModel.nextSetID, viewModel: viewModel, focus: $focus
                 )
                 .swipeActions {
                     Button("Delete", role: .destructive) { viewModel.deleteSet(id: set.id) }
@@ -145,7 +147,7 @@ struct WorkoutView: View {
             }
             if let request = viewModel.formCheck(for: entry) {
                 Button("Check Form", systemImage: "figure.strengthtraining.traditional") {
-                    isTyping = false
+                    focus = nil
                     checkingForm = request
                 }
                 .accessibilityLabel("Check Form, \(entry.exercise.name)")
@@ -163,17 +165,21 @@ struct WorkoutView: View {
                     )
                 }
             }
-            // Without this, tapping anywhere in the row would press both buttons.
-            .buttonStyle(.borderless)
+            // This also stops a tap elsewhere in the row from pressing both buttons.
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .font(.subheadline.weight(.semibold))
+            .padding(.vertical, Theme.Space.xs)
         }
         .listRowSeparator(.hidden)
+        .listRowBackground(Color.surface)
     }
 
     private func suggestionRow(
         _ recommendation: Recommendation, for entry: WorkoutEntry
     ) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 if let title = recommendation.title(unit: viewModel.unit) {
                     Text(title).font(.subheadline.bold())
                 }
@@ -184,7 +190,7 @@ struct WorkoutView: View {
             Spacer()
             if viewModel.canUseRecommendation(for: entry) {
                 Button("Use") {
-                    isTyping = false
+                    focus = nil
                     viewModel.useRecommendation(forEntry: entry.id)
                 }
                 .buttonStyle(.bordered)
@@ -205,7 +211,7 @@ struct WorkoutView: View {
         if viewModel.isActive {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Finish") {
-                    isTyping = false
+                    focus = nil
                     if viewModel.unfinishedSetCount > 0 {
                         isConfirmingFinish = true
                     } else {
@@ -218,7 +224,7 @@ struct WorkoutView: View {
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()
             Button("Close Keyboard", systemImage: "keyboard.chevron.compact.down") {
-                isTyping = false
+                focus = nil
             }
         }
     }

@@ -13,7 +13,7 @@ struct NextSetDetails: View {
                     .font(.headline)
                     .foregroundStyle(.white.opacity(0.85))
             }
-            if set.canLog {
+            if set.reps > 0 {
                 // Side by side, unless the text is too large for that.
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xl) { numbers }

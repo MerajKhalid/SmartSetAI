@@ -304,6 +304,8 @@ final class SmartSetAIUITests: XCTestCase {
         alert.buttons["Finish"].tap()
 
         // It's now one of the user's saved workouts.
+        XCTAssertTrue(app.buttons["savedWorkoutsFolder"].waitForExistence(timeout: 10))
+        app.buttons["savedWorkoutsFolder"].tap()
         XCTAssertTrue(app.buttons["savedWorkout"].waitForExistence(timeout: 10))
     }
 
@@ -542,32 +544,67 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
-    func testLogASetFromToday() throws {
+    func testDoneAsksForMissingRepsThenMarksTheSet() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-weightUnit", "lb"]
         app.launch()
         app.buttons["Quick Workout"].tap()
         XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
-        addExercise("Bench", in: app)
-        type("135", into: "Weight, Bench set 1", in: app)
-        type("8", into: "Reps, Bench set 1", in: app)
-        app.buttons["Close Keyboard"].tap()
-        // Copies the numbers of the set above.
-        app.buttons["Add Set, Bench"].tap()
+        app.buttons["Add Exercise"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("Bodyweight Squat")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bodyweight Squat'"))
+            .firstMatch.tap()
+        attachScreenshot("squat-new")
+
+        // Done opens the keyboard where a number is missing.
+        let done = app.buttons["Done, Bodyweight Squat set 1"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        done.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(done.isSelected)
+        attachScreenshot("squat-missing")
+        app.typeText("15")
+        XCTAssertEqual(
+            app.textFields["Reps, Bodyweight Squat set 1"].value as? String, "15"
+        )
+        done.tap()
+        let isMarked = expectation(
+            for: NSPredicate(format: "isSelected == true"), evaluatedWith: done
+        )
+        wait(for: [isMarked], timeout: 10)
+        app.buttons["Add Set, Bodyweight Squat"].tap()
+        attachScreenshot("squat-done")
+
+        // Today shows what's next, and only opens the workout.
         app.navigationBars.buttons["Today"].tap()
-
-        let log = app.buttons["Log set, Bench set 1"]
-        XCTAssertTrue(log.waitForExistence(timeout: 10))
-        attachScreenshot("today-next-set")
-        log.tap()
-        XCTAssertTrue(app.staticTexts["restCountdown"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Log set, Bench set 2"].exists)
-        attachScreenshot("today-rest")
-
+        XCTAssertTrue(app.buttons["activeWorkout"].waitForExistence(timeout: 10))
+        attachScreenshot("today-active")
         app.buttons["activeWorkout"].tap()
-        XCTAssertTrue(app.buttons["Done, Bench set 1"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Done, Bench set 1"].isSelected)
-        XCTAssertFalse(app.buttons["Done, Bench set 2"].isSelected)
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testOneTapSwitchesTheWeightUnit() throws {
+        let app = XCUIApplication()
+        // No -weightUnit, as a launch argument would override the change.
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let button = app.buttons["Weight unit"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        let before = try XCTUnwrap(button.value as? String)
+        for _ in 1...4 {
+            let old = try XCTUnwrap(button.value as? String)
+            button.tap()
+            let changed = expectation(
+                for: NSPredicate(format: "value != %@", old), evaluatedWith: button
+            )
+            wait(for: [changed], timeout: 5)
+        }
+        // An even number of taps leaves the simulator as it was.
+        XCTAssertEqual(button.value as? String, before)
     }
 
     @MainActor
@@ -608,6 +645,9 @@ final class SmartSetAIUITests: XCTestCase {
 
     @MainActor
     private func startSavedWorkout(in app: XCUIApplication) {
+        let folder = app.buttons["savedWorkoutsFolder"]
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+        folder.tap()
         let saved = app.buttons["savedWorkout"].firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         saved.tap()

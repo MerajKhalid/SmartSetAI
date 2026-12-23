@@ -30,7 +30,6 @@ struct SwapMenu: View {
                 }
             }
         }
-        .buttonStyle(.borderless)
         .accessibilityLabel("Swap \(exerciseName)")
     }
 }

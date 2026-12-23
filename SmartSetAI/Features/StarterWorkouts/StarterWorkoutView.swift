@@ -26,9 +26,12 @@ struct StarterWorkoutView: View {
                 Button("Start Workout", systemImage: "play.fill") {
                     if let link = viewModel.start() { onStart(link) }
                 }
-                .font(.headline)
+                .buttonStyle(.primary)
                 .disabled(!viewModel.canStart)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
                 Button("Customize First", systemImage: "pencil") { isCustomizing = true }
+                    .listRowBackground(Color.surface)
             } footer: {
                 if !viewModel.canStart {
                     Text("Finish your current workout before starting another.")
@@ -52,7 +55,10 @@ struct StarterWorkoutView: View {
                     }
                 }
             }
+            .listRowBackground(Color.surface)
         }
+        .scrollContentBackground(.hidden)
+        .background(Backdrop())
         .navigationTitle(viewModel.workout.name)
         .sheet(isPresented: $isCustomizing) {
             SavedWorkoutEditorView(

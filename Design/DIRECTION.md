@@ -13,7 +13,7 @@ the Stoic app, at the user's request; its artwork and wording aren't used.
 | Accent | Deep teal: `#006B80` in light mode, `#4CC9DE` in dark mode |
 | Done | Green, and nothing else is green |
 | Warning | Orange, always with an icon |
-| Backdrop | Soft teal and navy light at the top of a screen, fading out behind the lists |
+| Backdrop | Soft teal and navy light over the whole screen, calmest in the middle |
 | Main card | One per screen: a teal to navy gradient with weight plate rings, white text and a white button |
 | Cards | Each thing gets its own card with space around it, and its own symbol in a teal circle |
 | Titles | Large and centered at the top of a main screen |
@@ -42,3 +42,12 @@ white, so light mode uses darker versions of both.
 - Backgrounds that keep moving, which distract and use battery
 - Centered text in cards, apart from the small New workout ones
 - Vague labels such as "Insights"
+
+## Chosen after trying the app
+
+- Sets are changed only inside the workout. Today shows the next set, but tapping it just opens the workout.
+- A done set turns its whole row green. The next set has a teal outline.
+- Done always answers a tap. If a number is missing, the keyboard opens there and the field turns orange.
+- Empty fields show a word ("lb", "reps"), never a gray 0 that looks filled in.
+- Saved workouts live in their own folder, not on Today.
+- lb and kg switch with one tap of a button.

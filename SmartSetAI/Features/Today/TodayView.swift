@@ -25,10 +25,17 @@ struct TodayView: View {
     var body: some View {
         NavigationStack(path: $path) {
             cards
-            .sensoryFeedback(.success, trigger: viewModel.loggedCount)
             .navigationTitle("Today")
             .navigationBarTitleDisplayMode(.inline)
             .workoutDestinations(repository: repository, zoom: zoom)
+            .navigationDestination(for: SavedWorkoutsLink.self) { _ in
+                SavedWorkoutsView(workouts: viewModel.saved, zoom: zoom) { workout in
+                    path.append(SavedWorkoutLink(id: workout.id))
+                } onCreate: {
+                    isCreating = true
+                }
+                .onAppear(perform: viewModel.load)
+            }
             .navigationDestination(for: SavedWorkoutLink.self) { link in
                 SavedWorkoutView(repository: repository, link: link) { started in
                     // Replaces the saved workout's screen, so finishing returns to Today.
@@ -42,8 +49,8 @@ struct TodayView: View {
                 StarterWorkoutView(repository: repository, workout: workout) { started in
                     path = NavigationPath([started])
                 } onSaved: {
-                    // Back to Today, where the new saved workout is listed.
-                    path = NavigationPath()
+                    // To the folder, where the new saved workout is listed.
+                    path = NavigationPath([SavedWorkoutsLink()])
                     viewModel.load()
                 }
             }
@@ -54,11 +61,7 @@ struct TodayView: View {
                     Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Picker("Weight unit", selection: $unit) {
-                        ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
+                    WeightUnitButton(unit: $unit)
                 }
             }
             .sheet(isPresented: $isCreating) {
@@ -81,20 +84,14 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 TodayHeader()
                 mainCard
-                if !otherSaved.isEmpty {
-                    title(featured == nil ? "Saved workouts" : "More saved workouts")
-                    ForEach(otherSaved) { workout in
-                        SavedWorkoutCard(workout: workout) { open(workout) }
-                            .cardMotion(id: workout.id, in: zoom)
-                    }
+                SavedWorkoutsFolderCard(count: viewModel.saved.count) {
+                    path.append(SavedWorkoutsLink())
                 }
                 if recovery.isConnected {
                     RecoveryCard(summary: recovery.status.summary) { path.append(RecoveryLink()) }
                 }
                 title("New workout")
                 NewWorkoutTiles(
-                    showsQuick: featured != nil,
-                    onQuick: startQuickWorkout,
                     onCreate: { isCreating = true },
                     onStarter: { path.append(StarterWorkoutsLink()) }
                 )
@@ -124,16 +121,10 @@ struct TodayView: View {
     @ViewBuilder
     private var mainCard: some View {
         if let active = viewModel.active {
-            ActiveWorkoutCard(
-                workout: active, nextSet: viewModel.nextSet, unit: unit,
-                onLog: viewModel.logNextSet
-            ) {
+            ActiveWorkoutCard(workout: active, nextSet: viewModel.nextSet, unit: unit) {
                 path.append(WorkoutLink(id: active.id))
             }
             .cardMotion(id: active.id, in: zoom)
-        } else if let featured {
-            FeaturedWorkoutCard(workout: featured) { open(featured) }
-                .cardMotion(id: featured.id, in: zoom)
         } else {
             QuickWorkoutCard(onStart: startQuickWorkout)
         }
@@ -143,19 +134,6 @@ struct TodayView: View {
         SectionHeader(text)
             .accessibilityAddTraits(.isHeader)
             .padding(.top, Theme.Space.m)
-    }
-
-    private func open(_ workout: SavedWorkoutSummary) {
-        path.append(SavedWorkoutLink(id: workout.id))
-    }
-
-    /// The main card belongs to the workout in progress, if there is one.
-    private var featured: SavedWorkoutSummary? {
-        viewModel.active == nil ? viewModel.saved.first : nil
-    }
-
-    private var otherSaved: [SavedWorkoutSummary] {
-        featured == nil ? viewModel.saved : Array(viewModel.saved.dropFirst())
     }
 
     private func startQuickWorkout() {

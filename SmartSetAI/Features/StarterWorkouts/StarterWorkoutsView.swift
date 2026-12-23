@@ -14,7 +14,10 @@ struct StarterWorkoutsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .listRowBackground(Color.surface)
         }
+        .scrollContentBackground(.hidden)
+        .background(Backdrop())
         .navigationTitle("Starter Workouts")
     }
 }
