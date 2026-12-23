@@ -38,6 +38,7 @@ final class WatchWorkoutModel {
         waiting = defaults.data(forKey: Self.waitingKey)
             .flatMap { try? JSONDecoder().decode([SetDone].self, from: $0) } ?? []
         connection.onSnapshot = { [weak self] in self?.receive($0) }
+        connection.onReachable = { [weak self] in self?.sendWaiting() }
         recorder.onHeartRate = { [weak self] in self?.heartRate = $0 }
     }
 
@@ -62,8 +63,18 @@ final class WatchWorkoutModel {
 
     func markDone(set id: String, weightKg: Double, reps: Int) {
         let done = SetDone(id: UUID(), setID: id, weightKg: weightKg, reps: reps, date: now())
-        guard let data = try? JSONEncoder().encode(done) else { return }
         waiting.append(done)
+        send(done)
+    }
+
+    /// Queued sets can take a while to arrive, so they're sent again directly. The iPhone
+    /// ignores any that it already has.
+    private func sendWaiting() {
+        waiting.forEach(send)
+    }
+
+    private func send(_ done: SetDone) {
+        guard let data = try? JSONEncoder().encode(done) else { return }
         connection.send(setDone: data)
     }
 

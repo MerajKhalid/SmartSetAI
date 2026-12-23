@@ -4,14 +4,17 @@ import WatchConnectivity
 /// The link to the iPhone. A protocol for tests.
 protocol PhoneConnection: AnyObject {
     var onSnapshot: ((Data) -> Void)? { get set }
+    /// Called when the iPhone comes back within reach.
+    var onReachable: (() -> Void)? { get set }
     /// Never lost: if the iPhone is out of range, it's delivered later.
     func send(setDone: Data)
 }
 
 final class ApplePhoneConnection: NSObject, PhoneConnection {
     var onSnapshot: ((Data) -> Void)?
+    var onReachable: (() -> Void)?
 
-    /// Call once the closure is set.
+    /// Call once the closures are set.
     func activate() {
         WCSession.default.delegate = self
         WCSession.default.activate()
@@ -47,6 +50,11 @@ extension ApplePhoneConnection: WCSessionDelegate {
         _ session: WCSession, didReceiveApplicationContext context: [String: Any]
     ) {
         receive(context)
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        Task { @MainActor in onReachable?() }
     }
 
     private nonisolated func receive(_ context: [String: Any]) {

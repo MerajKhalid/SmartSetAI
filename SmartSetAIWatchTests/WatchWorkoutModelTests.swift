@@ -4,6 +4,7 @@ import XCTest
 @MainActor
 private final class FakePhone: PhoneConnection {
     var onSnapshot: ((Data) -> Void)?
+    var onReachable: (() -> Void)?
     private(set) var sent: [SetDone] = []
 
     func send(setDone: Data) {
@@ -112,6 +113,17 @@ final class WatchWorkoutModelTests: XCTestCase {
         phone.answer(snapshot("push"))
         phone.answer(snapshot(nil))
         XCTAssertFalse(model.isWaitingForPhone, "That workout is over")
+    }
+
+    func testSendsWaitingSetsAgainWhenThePhoneIsBack() {
+        phone.answer(snapshot())
+        model.markDone(set: "1", weightKg: 62.5, reps: 6)
+        phone.onReachable?()
+        XCTAssertEqual(phone.sent.count, 2)
+        XCTAssertEqual(phone.sent[0], phone.sent[1], "The same set, so the iPhone can ignore it")
+        phone.answer(snapshot(done: true, handled: [phone.sent[0].id]))
+        phone.onReachable?()
+        XCTAssertEqual(phone.sent.count, 2)
     }
 
     func testIgnoresOlderSnapshots() {
