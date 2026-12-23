@@ -1,25 +1,29 @@
 import SwiftUI
 
-/// A screen's main action: full width and filled with the accent color.
+/// A screen's main action: full width and filled with the accent color, or white on a hero card.
 struct PrimaryButtonStyle: ButtonStyle {
+    var isOnHero = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(isEnabled ? AnyShapeStyle(.onAccent) : AnyShapeStyle(.secondary))
+            .foregroundStyle(isEnabled ? AnyShapeStyle(labelColor) : AnyShapeStyle(.secondary))
             .padding(.vertical, Theme.Space.m)
             .padding(.horizontal, Theme.Space.l)
-            .frame(maxWidth: .infinity, minHeight: Theme.minTapSize)
+            .frame(maxWidth: .infinity, minHeight: Theme.mainButtonHeight)
             .background(
-                isEnabled ? AnyShapeStyle(.accent) : AnyShapeStyle(.quaternary),
-                in: .rect(cornerRadius: Theme.radius)
+                isEnabled ? AnyShapeStyle(fill) : AnyShapeStyle(.quaternary), in: .capsule
             )
             .opacity(configuration.isPressed ? 0.7 : 1)
-            .contentShape(.rect)
+            .contentShape(.capsule)
     }
+
+    private var labelColor: Color { isOnHero ? .heroDeep : .onAccent }
+    private var fill: Color { isOnHero ? .white : .accent }
 }
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
     static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }
+    static var primaryOnHero: PrimaryButtonStyle { PrimaryButtonStyle(isOnHero: true) }
 }

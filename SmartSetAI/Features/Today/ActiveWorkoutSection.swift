@@ -7,46 +7,65 @@ struct ActiveWorkoutSection: View {
     let unit: WeightUnit
     let onLog: () -> Void
     let onOpen: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Section {
-            NavigationLink(value: WorkoutLink(id: workout.id)) {
-                HStack {
-                    Text(workout.name).font(.headline)
-                    Spacer()
-                    WorkoutTimer(startedAt: workout.startedAt).font(.headline)
-                }
-            }
-            .accessibilityIdentifier("activeWorkout")
-            VStack(alignment: .leading, spacing: Theme.Space.l) {
-                if let nextSet {
-                    NextSetDetails(set: nextSet, unit: unit)
-                    if nextSet.canLog {
-                        Button("Done", action: onLog)
-                            .accessibilityLabel(
-                                "Log set, \(nextSet.exerciseName) set \(nextSet.number)"
-                            )
-                    } else {
-                        Button("Enter Weight and Reps", action: onOpen)
+            VStack(alignment: .leading, spacing: Theme.Space.xl) {
+                Button(action: onOpen) {
+                    // The name goes above the time when the text is too large for one line.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Theme.Space.s) {
+                            Text(workout.name).lineLimit(1)
+                            Spacer()
+                            elapsed
+                        }
+                        VStack(alignment: .leading) {
+                            Text(workout.name)
+                            elapsed
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                } else if workout.exerciseNames.isEmpty {
-                    Text("No exercises yet.").foregroundStyle(.secondary)
-                    Button("Choose Exercises", action: onOpen)
-                } else if workout.setCount == 0 {
-                    Text("No sets yet.").foregroundStyle(.secondary)
-                    Button("Add Sets", action: onOpen)
-                } else {
-                    Label("All sets done", systemImage: "checkmark.circle.fill")
-                        .font(.headline)
-                        .foregroundStyle(.done)
-                    Button("Review and Finish", action: onOpen)
+                    .font(.headline)
+                    .frame(minHeight: Theme.minTapSize)
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("activeWorkout")
+                content.buttonStyle(.primaryOnHero)
             }
-            .buttonStyle(.primary)
-            .padding(.vertical, Theme.Space.s)
-        } header: {
-            SectionHeader("In progress")
+            .animation(reduceMotion ? nil : .snappy, value: nextSet)
+            .heroRow()
         }
-        .listRowSeparator(.hidden)
+    }
+
+    private var elapsed: some View {
+        HStack(spacing: Theme.Space.s) {
+            WorkoutTimer(startedAt: workout.startedAt, color: .white)
+            Image(systemName: "chevron.right").imageScale(.small)
+        }
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let nextSet {
+            NextSetDetails(set: nextSet, unit: unit)
+            if nextSet.canLog {
+                Button("Done", systemImage: "checkmark", action: onLog)
+                    .accessibilityLabel("Log set, \(nextSet.exerciseName) set \(nextSet.number)")
+            } else {
+                Button("Enter Weight and Reps", action: onOpen)
+            }
+        } else if workout.exerciseNames.isEmpty {
+            Text("No exercises yet").font(.heroTitle)
+            Button("Choose Exercises", action: onOpen)
+        } else if workout.setCount == 0 {
+            Text("No sets yet").font(.heroTitle)
+            Button("Add Sets", action: onOpen)
+        } else {
+            Label("All sets done", systemImage: "checkmark.circle.fill").font(.heroTitle)
+            Button("Review and Finish", action: onOpen)
+        }
     }
 }

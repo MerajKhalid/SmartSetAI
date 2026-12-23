@@ -6,11 +6,13 @@ struct NextSetDetails: View {
     let unit: WeightUnit
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text(set.exerciseName).font(.title3.bold())
-            Text("Set \(set.number) of \(set.setCount)")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: Theme.Space.l) {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text(set.exerciseName).font(.heroTitle)
+                Text("Set \(set.number) of \(set.setCount)")
+                    .font(.headline)
+                    .foregroundStyle(.white.opacity(0.85))
+            }
             if set.canLog {
                 // Side by side, unless the text is too large for that.
                 ViewThatFits(in: .horizontal) {
@@ -18,6 +20,7 @@ struct NextSetDetails: View {
                     VStack(alignment: .leading) { numbers }
                 }
             }
+            SetProgress(number: set.number, count: set.setCount)
         }
     }
 
@@ -25,8 +28,14 @@ struct NextSetDetails: View {
     private var numbers: some View {
         // Body weight exercises have no weight to show.
         if set.weightKg > 0 {
-            StatBlock(value: unit.number(kg: set.weightKg), label: unit.rawValue)
+            StatBlock(
+                value: unit.number(kg: set.weightKg), label: unit.rawValue,
+                labelColor: .white.opacity(0.85)
+            )
         }
-        StatBlock(value: set.reps.formatted(), label: set.reps == 1 ? "rep" : "reps")
+        StatBlock(
+            value: set.reps.formatted(), label: set.reps == 1 ? "rep" : "reps",
+            labelColor: .white.opacity(0.85)
+        )
     }
 }

@@ -21,7 +21,7 @@ struct RestBar: View {
             } currentValueLabel: {
                 EmptyView()
             }
-            .scaleEffect(y: 2)
+            .scaleEffect(y: 2.5)
             .accessibilityHidden(true)
             HStack(spacing: Theme.Space.s) {
                 Button { timer.add(seconds: -RestSettings.step) } label: {
@@ -38,8 +38,17 @@ struct RestBar: View {
             .buttonStyle(.bordered)
         }
         .tint(.accent)
-        .padding(Theme.Space.l)
-        .background(.bar)
+        .foregroundStyle(.white)
+        .padding(Theme.Space.xl)
+        .background(.ink, in: .rect(cornerRadius: Theme.cardRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(.accent.opacity(0.35))
+        }
+        // Dark in light mode too, so a running rest can't be missed.
+        .environment(\.colorScheme, .dark)
+        .shadow(color: .black.opacity(0.3), radius: 16, y: 6)
+        .padding(.horizontal, Theme.Space.l)
+        .padding(.bottom, Theme.Space.s)
         // Any larger, and it would hide the sets.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }

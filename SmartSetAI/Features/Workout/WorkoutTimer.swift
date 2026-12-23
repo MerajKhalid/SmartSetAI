@@ -4,11 +4,12 @@ import SwiftUI
 /// app is closed during the workout.
 struct WorkoutTimer: View {
     let startedAt: Date
+    var color = Color.accent
 
     var body: some View {
         Text(timerInterval: startedAt...Date.distantFuture, countsDown: false)
             .monospacedDigit()
-            .foregroundStyle(.accent)
+            .foregroundStyle(color)
             .accessibilityIdentifier("workoutTimer")
     }
 }

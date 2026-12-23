@@ -22,67 +22,7 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
-                if let active = viewModel.active {
-                    ActiveWorkoutSection(
-                        workout: active, nextSet: viewModel.nextSet, unit: unit,
-                        onLog: viewModel.logNextSet
-                    ) {
-                        path.append(WorkoutLink(id: active.id))
-                    }
-                }
-                if !viewModel.saved.isEmpty {
-                    Section {
-                        ForEach(viewModel.saved) { SavedWorkoutRow(workout: $0) }
-                    } header: {
-                        SectionHeader("Saved workouts")
-                    }
-                }
-                if recovery.isConnected {
-                    Section {
-                        NavigationLink(value: RecoveryLink()) {
-                            LabeledContent("Recovery", value: recovery.status.summary)
-                        }
-                        .accessibilityIdentifier("recoveryRow")
-                    }
-                }
-                Section {
-                    Group {
-                        if viewModel.active == nil {
-                            Button("Quick Workout", systemImage: "bolt", action: startQuickWorkout)
-                        }
-                        Button("Create Workout", systemImage: "plus") { isCreating = true }
-                        NavigationLink(value: StarterWorkoutsLink()) {
-                            Label("Starter Workouts", systemImage: "list.bullet.rectangle")
-                        }
-                    }
-                    .foregroundStyle(Color.primary)
-                } header: {
-                    SectionHeader("New workout")
-                } footer: {
-                    if viewModel.saved.isEmpty {
-                        Text("Create a workout once, then start it whenever you like.")
-                    } else if viewModel.active == nil {
-                        Text("A quick workout is kept in History but can't be reused.")
-                    }
-                }
-                if !viewModel.finished.isEmpty {
-                    Section {
-                        ForEach(viewModel.finished) { workout in
-                            NavigationLink(value: WorkoutLink(id: workout.id)) {
-                                WorkoutSummaryRow(summary: workout, showsDate: false)
-                            }
-                        }
-                    } header: {
-                        SectionHeader("Finished today")
-                    }
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if viewModel.active != nil, let rest = restTimer.rest {
-                    RestBar(timer: restTimer, rest: rest)
-                }
-            }
+            list
             .sensoryFeedback(.success, trigger: viewModel.loggedCount)
             .navigationTitle("Today")
             .workoutDestinations(repository: repository)
@@ -128,6 +68,89 @@ struct TodayView: View {
                 if phase == .active { viewModel.load() }
             }
         }
+    }
+
+    private var list: some View {
+        List {
+            if let active = viewModel.active {
+                ActiveWorkoutSection(
+                    workout: active, nextSet: viewModel.nextSet, unit: unit,
+                    onLog: viewModel.logNextSet
+                ) {
+                    path.append(WorkoutLink(id: active.id))
+                }
+            }
+            if let featured {
+                Section {
+                    FeaturedWorkoutRow(workout: featured) {
+                        path.append(SavedWorkoutLink(id: featured.id))
+                    }
+                }
+            } else if viewModel.active == nil {
+                Section { QuickWorkoutRow(onStart: startQuickWorkout) }
+            }
+            if !otherSaved.isEmpty {
+                Section {
+                    ForEach(otherSaved) { SavedWorkoutRow(workout: $0) }
+                        .listRowBackground(Color.surface)
+                } header: {
+                    SectionHeader(featured == nil ? "Saved workouts" : "More saved workouts")
+                }
+            }
+            if recovery.isConnected {
+                Section {
+                    NavigationLink(value: RecoveryLink()) {
+                        LabeledContent("Recovery", value: recovery.status.summary)
+                    }
+                    .accessibilityIdentifier("recoveryRow")
+                    .listRowBackground(Color.surface)
+                }
+            }
+            Section {
+                NewWorkoutTiles(
+                    showsQuick: featured != nil,
+                    onQuick: startQuickWorkout,
+                    onCreate: { isCreating = true },
+                    onStarter: { path.append(StarterWorkoutsLink()) }
+                )
+            } header: {
+                SectionHeader("New workout")
+            } footer: {
+                if viewModel.saved.isEmpty {
+                    Text("Create a workout once, then start it whenever you like.")
+                } else if viewModel.active == nil {
+                    Text("A quick workout is kept in History but can't be reused.")
+                }
+            }
+            if !viewModel.finished.isEmpty {
+                Section {
+                    ForEach(viewModel.finished) { workout in
+                        NavigationLink(value: WorkoutLink(id: workout.id)) {
+                            WorkoutSummaryRow(summary: workout, showsDate: false)
+                        }
+                    }
+                    .listRowBackground(Color.surface)
+                } header: {
+                    SectionHeader("Finished today")
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Backdrop())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if viewModel.active != nil, let rest = restTimer.rest {
+                RestBar(timer: restTimer, rest: rest)
+            }
+        }
+    }
+
+    /// The main card belongs to the workout in progress, if there is one.
+    private var featured: SavedWorkoutSummary? {
+        viewModel.active == nil ? viewModel.saved.first : nil
+    }
+
+    private var otherSaved: [SavedWorkoutSummary] {
+        featured == nil ? viewModel.saved : Array(viewModel.saved.dropFirst())
     }
 
     private func startQuickWorkout() {

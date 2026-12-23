@@ -4,7 +4,10 @@ import SwiftUI
 /// Design.xcassets, and Xcode turns them into `.accent`, `.onAccent`, `.done` and `.warning`.
 enum Theme {
     static let radius: CGFloat = 12
+    /// For large cards that float over the backdrop, to match the system's list sections.
+    static let cardRadius: CGFloat = 26
     static let minTapSize: CGFloat = 44
+    static let mainButtonHeight: CGFloat = 52
 
     enum Space {
         static let xs: CGFloat = 4
@@ -18,8 +21,11 @@ enum Theme {
 /// Built on system text styles, so they follow the user's text size.
 extension Font {
     /// The one number a screen is about.
-    static let hero = Font.system(.largeTitle, design: .rounded, weight: .bold)
-        .scaled(by: 1.4).monospacedDigit()
+    static let hero = Font.system(.largeTitle, weight: .bold)
+        .width(.expanded).scaled(by: 1.5).monospacedDigit()
     /// Other numbers that should stand out.
-    static let figure = Font.system(.title2, design: .rounded, weight: .bold).monospacedDigit()
+    static let figure = Font.system(.title2, weight: .bold)
+        .width(.expanded).monospacedDigit()
+    /// The name on a hero card.
+    static let heroTitle = Font.system(.title, weight: .bold).width(.expanded)
 }
