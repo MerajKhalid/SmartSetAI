@@ -32,6 +32,12 @@ struct SmartSetAIApp: App {
             )
         }
         let opened = try? repository.get()
+        #if DEBUG
+        // Only ever added to a UI test's temporary storage.
+        if inMemory, ProcessInfo.processInfo.arguments.contains(SampleHistory.launchArgument), let opened {
+            try? SampleHistory.add(to: opened)
+        }
+        #endif
         let connection = AppleWatchConnection()
         let watch = inMemory ? nil : opened.map {
             WatchSync(repository: $0, rest: rest, connection: connection)

@@ -123,6 +123,7 @@ final class SmartSetAIUITests: XCTestCase {
         // Say there's no barbell.
         app.tabBars.buttons["Library"].tap()
         XCTAssertTrue(app.buttons["Edit My Equipment"].waitForExistence(timeout: 10))
+        attachScreenshot("library")
         app.buttons["Edit My Equipment"].tap()
         let barbell = app.buttons["Barbell"]
         XCTAssertTrue(barbell.waitForExistence(timeout: 10))
@@ -584,6 +585,43 @@ final class SmartSetAIUITests: XCTestCase {
         attachScreenshot("today-active")
         app.buttons["activeWorkout"].tap()
         XCTAssertTrue(done.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testHistoryAndCharts() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-sampleHistory", "-weightUnit", "lb"]
+        app.launch()
+        app.tabBars.buttons["History"].tap()
+        let latest = app.buttons["workoutRow"].firstMatch
+        XCTAssertTrue(latest.waitForExistence(timeout: 10))
+        attachScreenshot("history")
+        latest.tap()
+
+        // The latest is a Push Day, whose bench press has a weight and pushups don't.
+        let bench = app.staticTexts["Bench Press"].firstMatch
+        XCTAssertTrue(bench.waitForExistence(timeout: 10))
+        waitUntilStill(bench)
+        attachScreenshot("history-workout")
+        bench.tap()
+        XCTAssertTrue(app.staticTexts["Heaviest weight"].waitForExistence(timeout: 10))
+        waitUntilStill(app.staticTexts["Heaviest weight"])
+        attachScreenshot("chart")
+        app.buttons["3 months"].tap()
+        attachScreenshot("chart-3-months")
+        app.swipeUp()
+        attachScreenshot("chart-sets")
+        app.navigationBars["Bench Press"].buttons.firstMatch.tap()
+
+        let pushups = app.staticTexts["Pushups"].firstMatch
+        XCTAssertTrue(pushups.waitForExistence(timeout: 10))
+        waitUntilStill(app.staticTexts["Bench Press"].firstMatch)
+        for _ in 1...3 where !pushups.isHittable { app.swipeUp() }
+        waitUntilStill(pushups)
+        pushups.tap()
+        XCTAssertTrue(app.staticTexts["Most reps in a set"].waitForExistence(timeout: 10))
+        waitUntilStill(app.staticTexts["Most reps in a set"])
+        attachScreenshot("chart-reps")
     }
 
     @MainActor

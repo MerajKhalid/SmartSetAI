@@ -11,35 +11,30 @@ struct ExerciseDetailView: View {
     }
 
     var body: some View {
-        List {
-            if !viewModel.stats.isEmpty {
-                Section {
-                    ProgressChart(
-                        title: "Heaviest weight", stats: viewModel.stats,
-                        value: \.heaviestKg, unit: unit, style: .line
-                    )
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
+                if !viewModel.stats.isEmpty {
+                    ExerciseCharts(viewModel: viewModel, unit: unit)
+                    SectionHeader("All sets")
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.top, Theme.Space.l)
                 }
-                Section {
-                    ProgressChart(
-                        title: "Total volume", stats: viewModel.stats,
-                        value: \.volumeKg, unit: unit, style: .bar, maxDecimals: 0
-                    )
-                } footer: {
-                    Text("Volume is weight × reps, added up for the day.")
-                }
+                ForEach(viewModel.days) { DayCard(day: $0, unit: unit) }
             }
-            ForEach(viewModel.days) { day in
-                Section(day.day.formatted(date: .abbreviated, time: .omitted)) {
-                    ForEach(day.rows) { SetRowView(row: $0, unit: unit) }
-                }
-            }
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.bottom, Theme.Space.xl)
         }
+        .background(Backdrop())
         .overlay {
             if viewModel.days.isEmpty {
-                ContentUnavailableView("No sets yet", systemImage: "chart.xyaxis.line")
+                ContentUnavailableView(
+                    "No sets yet", systemImage: "chart.xyaxis.line",
+                    description: Text("Mark a set done to see your progress.")
+                )
             }
         }
         .navigationTitle(viewModel.exercise.name)
+        .navigationBarTitleDisplayMode(.inline)
         .errorAlert($viewModel.errorMessage)
         .onAppear { viewModel.load() }
     }
