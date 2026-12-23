@@ -4,6 +4,7 @@ import SwiftUI
 struct CoachFallbackView: View {
     let availability: CoachAvailability
     let suggestions: [CoachToolbox.Suggestion]
+    @Environment(RecoveryStore.self) private var recovery
 
     var body: some View {
         List {
@@ -11,6 +12,9 @@ struct CoachFallbackView: View {
                 Label(availability.explanation, systemImage: "info.circle")
             } footer: {
                 Text("You still get weight suggestions, which don't need AI.")
+            }
+            if let advice = recovery.status.score?.advice {
+                Section { RecoveryAdviceLabel(advice: advice) }
             }
             Section("Next weights") {
                 if suggestions.isEmpty {

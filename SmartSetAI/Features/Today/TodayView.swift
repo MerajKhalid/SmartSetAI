@@ -7,6 +7,7 @@ struct TodayView: View {
     @State private var isShowingSettings = false
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(RecoveryStore.self) private var recovery
     private let repository: any WorkoutRepository
 
     init(repository: any WorkoutRepository) {
@@ -27,6 +28,14 @@ struct TodayView: View {
                             }
                         }
                         .accessibilityIdentifier("activeWorkout")
+                    }
+                }
+                if recovery.isConnected {
+                    Section {
+                        NavigationLink(value: RecoveryLink()) {
+                            LabeledContent("Recovery", value: recovery.status.summary)
+                        }
+                        .accessibilityIdentifier("recoveryRow")
                     }
                 }
                 Section {
@@ -79,6 +88,7 @@ struct TodayView: View {
                     path = NavigationPath([started])
                 }
             }
+            .navigationDestination(for: RecoveryLink.self) { _ in RecoveryView() }
             .navigationDestination(for: StarterWorkoutsLink.self) { _ in StarterWorkoutsView() }
             .navigationDestination(for: StarterWorkout.self) { workout in
                 StarterWorkoutView(repository: repository, workout: workout) { started in

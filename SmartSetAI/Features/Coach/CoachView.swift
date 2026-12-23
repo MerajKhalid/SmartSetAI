@@ -11,8 +11,8 @@ struct CoachView: View {
         "Make me a dumbbell leg workout",
     ]
 
-    init(repository: any WorkoutRepository) {
-        let toolbox = CoachToolbox(repository: repository)
+    init(repository: any WorkoutRepository, recovery: RecoveryStore) {
+        let toolbox = CoachToolbox(repository: repository, recovery: { recovery.status })
         _viewModel = State(initialValue: CoachViewModel(
             toolbox: toolbox, model: CoachModelFactory.make(toolbox: toolbox)
         ))

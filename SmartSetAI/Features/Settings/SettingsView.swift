@@ -4,6 +4,7 @@ struct SettingsView: View {
     @AppStorage(RepRange.suggestionsKey) private var suggests = true
     @AppStorage(RepRange.storageKey) private var range = RepRange.standard
     @Environment(\.dismiss) private var dismiss
+    @Environment(RecoveryStore.self) private var recovery
 
     var body: some View {
         NavigationStack {
@@ -26,6 +27,20 @@ struct SettingsView: View {
                 } footer: {
                     Text(suggests ? range.explanation : "Workouts only show what you did last time.")
                 }
+                Section {
+                    Toggle("Connect Apple Health", isOn: connected)
+                        .disabled(!recovery.isSupported)
+                } header: {
+                    Text("Recovery")
+                } footer: {
+                    Text(
+                        recovery.isSupported
+                            ? "Optional. Reads your sleep, heart rate and workouts, including from "
+                                + "an Apple Watch, to show how recovered you are. It only gives "
+                                + "advice, and nothing leaves this iPhone."
+                            : "This device doesn't have Apple Health."
+                    )
+                }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -35,6 +50,10 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private var connected: Binding<Bool> {
+        Binding { recovery.isConnected } set: { recovery.setConnected($0) }
     }
 
     private var low: Binding<Int> {

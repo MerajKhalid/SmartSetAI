@@ -374,6 +374,65 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testLowRecoveryOnlyGivesAdvice() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-uiTesting", "-healthScriptedLow", "-coachUnavailable", "-weightUnit", "lb",
+        ]
+        app.launch()
+
+        // Nothing about recovery is shown until it's connected.
+        XCTAssertTrue(app.buttons["Quick Workout"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["recoveryRow"].exists)
+        app.buttons["Quick Workout"].tap()
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
+        addExercise("Bench", in: app)
+        let advice = app.descendants(matching: .any)["recoveryAdvice"].firstMatch
+        XCTAssertFalse(advice.exists)
+        app.navigationBars["Quick Workout"].buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 10))
+        app.buttons["Settings"].tap()
+        let toggle = app.switches["Connect Apple Health"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        waitUntilStill(toggle)
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        attachScreenshot("recovery-settings")
+        app.buttons["Done"].tap()
+
+        let row = app.buttons["recoveryRow"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        waitUntilStill(row)
+        attachScreenshot("recovery-today")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["Based on"].waitForExistence(timeout: 10))
+        attachScreenshot("recovery-details")
+        app.navigationBars["Recovery"].buttons.firstMatch.tap()
+
+        // The workout shows the advice without a button, and suggestions work as always.
+        XCTAssertTrue(app.buttons["activeWorkout"].waitForExistence(timeout: 10))
+        app.buttons["activeWorkout"].tap()
+        XCTAssertTrue(advice.waitForExistence(timeout: 10))
+        app.buttons["Add Set, Bench"].tap()
+        type("135", into: "Weight, Bench set 1", in: app)
+        type("9", into: "Reps, Bench set 1", in: app)
+        app.buttons["Close Keyboard"].tap()
+        app.buttons["Done, Bench set 1"].tap()
+        XCTAssertTrue(app.staticTexts["Next set: use 140 lb"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Use'")
+        ).count, 1)
+        attachScreenshot("recovery-workout")
+        app.buttons["Use suggestion, Bench"].tap()
+        XCTAssertEqual(app.textFields["Weight, Bench set 2"].value as? String, "140")
+
+        app.tabBars.buttons["Coach"].tap()
+        XCTAssertTrue(app.staticTexts["Next weights"].waitForExistence(timeout: 10))
+        attachScreenshot("recovery-coach")
+    }
+
+    @MainActor
     private func turnOnOnlyMyEquipment(in app: XCUIApplication) {
         let toggle = app.switches["Only my equipment"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))

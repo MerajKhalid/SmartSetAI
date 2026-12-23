@@ -13,6 +13,7 @@ struct WorkoutView: View {
     @AppStorage(RepRange.suggestionsKey) private var suggests = true
     @AppStorage(RepRange.storageKey) private var savedRange = RepRange.standard
     @Environment(\.dismiss) private var dismiss
+    @Environment(RecoveryStore.self) private var recovery
 
     private var repRange: RepRange? { suggests ? savedRange : nil }
 
@@ -26,6 +27,9 @@ struct WorkoutView: View {
         List {
             if let summary = viewModel.summary {
                 Section { timeRow(summary) }
+            }
+            if viewModel.isActive, let advice = recovery.status.score?.advice {
+                Section { RecoveryAdviceLabel(advice: advice) }
             }
             ForEach(viewModel.entries) { entrySection($0) }
             Section {
