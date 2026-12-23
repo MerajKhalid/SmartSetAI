@@ -70,7 +70,6 @@ struct SetEditorRow: View {
                     .font(.title)
                     .foregroundStyle(doneColor)
                     .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.bounce, options: .nonRepeating, value: set.isCompleted)
                     .frame(width: SetColumn.done, height: SetColumn.done)
                     .contentShape(.rect)
             }

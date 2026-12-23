@@ -7,7 +7,7 @@ struct QuickWorkoutCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xl) {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Text("Start a workout").font(.heroTitle)
+                Text("Start a workout").heroTitleStyle()
                 Text("Add exercises as you go.")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.85))

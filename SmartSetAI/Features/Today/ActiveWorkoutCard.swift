@@ -27,7 +27,7 @@ struct ActiveWorkoutCard: View {
                 if let nextSet {
                     NextSetDetails(set: nextSet, unit: unit)
                 } else {
-                    Text(message).font(.heroTitle)
+                    Text(message).heroTitleStyle()
                 }
                 PrimaryLabel(title: "Continue Workout", systemImage: "arrow.right")
             }

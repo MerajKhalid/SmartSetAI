@@ -9,7 +9,7 @@ struct PrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline)
             .foregroundStyle(isEnabled ? AnyShapeStyle(labelColor) : AnyShapeStyle(.secondary))
-            .padding(.vertical, Theme.Space.m)
+            .padding(.vertical, Theme.Space.l)
             .padding(.horizontal, Theme.Space.l)
             .frame(maxWidth: .infinity, minHeight: Theme.mainButtonHeight)
             .background(

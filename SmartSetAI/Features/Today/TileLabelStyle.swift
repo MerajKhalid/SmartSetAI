@@ -5,7 +5,7 @@ struct TileLabelStyle: LabelStyle {
     @ScaledMetric(relativeTo: .title3) private var size = 48.0
 
     func makeBody(configuration: Configuration) -> some View {
-        VStack(spacing: Theme.Space.m) {
+        VStack(spacing: Theme.Space.l) {
             configuration.icon
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.onAccent)

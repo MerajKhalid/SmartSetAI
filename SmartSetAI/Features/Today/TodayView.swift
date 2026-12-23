@@ -81,7 +81,7 @@ struct TodayView: View {
 
     private var cards: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
+            VStack(alignment: .leading, spacing: Theme.Space.l) {
                 TodayHeader()
                 mainCard
                 SavedWorkoutsFolderCard(count: viewModel.saved.count) {
@@ -101,7 +101,7 @@ struct TodayView: View {
                         FinishedWorkoutCard(workout: workout) {
                             path.append(WorkoutLink(id: workout.id))
                         }
-                        .cardMotion(id: workout.id, in: zoom)
+                        .zoomSource(id: workout.id, in: zoom)
                     }
                 }
             }
@@ -124,7 +124,7 @@ struct TodayView: View {
             ActiveWorkoutCard(workout: active, nextSet: viewModel.nextSet, unit: unit) {
                 path.append(WorkoutLink(id: active.id))
             }
-            .cardMotion(id: active.id, in: zoom)
+            .zoomSource(id: active.id, in: zoom)
         } else {
             QuickWorkoutCard(onStart: startQuickWorkout)
         }
@@ -133,7 +133,7 @@ struct TodayView: View {
     private func title(_ text: LocalizedStringKey) -> some View {
         SectionHeader(text)
             .accessibilityAddTraits(.isHeader)
-            .padding(.top, Theme.Space.m)
+            .padding(.top, Theme.Space.l)
     }
 
     private func startQuickWorkout() {

@@ -8,7 +8,7 @@ struct NextSetDetails: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Text(set.exerciseName).font(.heroTitle)
+                Text(set.exerciseName).heroTitleStyle()
                 Text("Set \(set.number) of \(set.setCount)")
                     .font(.headline)
                     .foregroundStyle(.white.opacity(0.85))

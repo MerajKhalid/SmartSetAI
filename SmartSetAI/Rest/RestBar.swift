@@ -6,7 +6,7 @@ struct RestBar: View {
     let rest: ClosedRange<Date>
 
     var body: some View {
-        VStack(spacing: Theme.Space.m) {
+        VStack(spacing: Theme.Space.l) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Rest").font(.title3.bold())
                 Spacer()
@@ -46,7 +46,6 @@ struct RestBar: View {
         }
         // Dark in light mode too, so a running rest can't be missed.
         .environment(\.colorScheme, .dark)
-        .shadow(color: .black.opacity(0.3), radius: 16, y: 6)
         .padding(.horizontal, Theme.Space.l)
         .padding(.bottom, Theme.Space.s)
         // Any larger, and it would hide the sets.

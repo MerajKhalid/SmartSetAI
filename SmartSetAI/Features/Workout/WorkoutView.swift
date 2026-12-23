@@ -55,6 +55,7 @@ struct WorkoutView: View {
             }
         }
         .listSectionSpacing(Theme.Space.l)
+        .contentMargins(.top, Theme.Space.s, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(Backdrop())
         .sensoryFeedback(trigger: viewModel.completedSetCount) { old, new in
@@ -128,7 +129,14 @@ struct WorkoutView: View {
                 Button("Remove", role: .destructive) { viewModel.removeEntry(id: entry.id) }
             }
             if let recommendation = entry.recommendation {
-                suggestionRow(recommendation, for: entry)
+                SuggestionRow(
+                    recommendation: recommendation, unit: viewModel.unit,
+                    exerciseName: entry.exercise.name,
+                    canUse: viewModel.canUseRecommendation(for: entry)
+                ) {
+                    focus = nil
+                    viewModel.useRecommendation(forEntry: entry.id)
+                }
             }
             if let missing = viewModel.missingEquipment(for: entry, available: available) {
                 NeedsEquipmentLabel(equipment: missing)
@@ -173,30 +181,6 @@ struct WorkoutView: View {
         }
         .listRowSeparator(.hidden)
         .listRowBackground(Color.surface)
-    }
-
-    private func suggestionRow(
-        _ recommendation: Recommendation, for entry: WorkoutEntry
-    ) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                if let title = recommendation.title(unit: viewModel.unit) {
-                    Text(title).font(.subheadline.bold())
-                }
-                Text(recommendation.reasonText(unit: viewModel.unit))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if viewModel.canUseRecommendation(for: entry) {
-                Button("Use") {
-                    focus = nil
-                    viewModel.useRecommendation(forEntry: entry.id)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityLabel("Use suggestion, \(entry.exercise.name)")
-            }
-        }
     }
 
     @ToolbarContentBuilder

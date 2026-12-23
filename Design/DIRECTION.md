@@ -1,9 +1,10 @@
 # Design direction
 
-One look for the iPhone app, the Watch app and the widgets: rich, elegant and built around the numbers.
+One look for the iPhone app, the Watch app and the widgets: gym hardware. Solid color, clear type and big
+numbers, with the grooves of a weight plate as the only decoration.
 
 The first version was plain lists on a flat background, which the user found too simple. This one adds
-a backdrop and one main card per screen. The separate cards and connected movement are inspired by
+a colored backdrop and one main card per screen. The separate cards and connected movement are inspired by
 the Stoic app, at the user's request; its artwork and wording aren't used.
 
 ## Choices
@@ -13,17 +14,17 @@ the Stoic app, at the user's request; its artwork and wording aren't used.
 | Accent | Deep teal: `#006B80` in light mode, `#4CC9DE` in dark mode |
 | Done | Green, and nothing else is green |
 | Warning | Orange, always with an icon |
-| Backdrop | Soft teal and navy light over the whole screen, calmest in the middle |
-| Main card | One per screen: a teal to navy gradient with weight plate rings, white text and a white button |
+| Backdrop | One flat, teal-tinted color over the whole screen, with a faint weight plate pressed into it |
+| Main card | One per screen: solid deep teal with weight plate rings, white text and a white button |
 | Cards | Each thing gets its own card with space around it, and its own symbol in a teal circle |
 | Titles | Large and centered at the top of a main screen |
-| Movement | A screen grows out of the card that opened it. Cards fade as they scroll off. Reduce Motion turns scaling off |
+| Movement | A screen grows out of the card that opened it. Green sweeps across a finished set. Nothing bounces, pulses or shrinks for show |
 | Tab bar | Floating, and shrinks while scrolling down |
-| Numbers | Bold and wide. Weight, reps and timers are the largest things on a screen |
+| Numbers | Bold and wide, with digits of equal width. Weight, reps and timers are the largest things on a screen |
 | Everything else | System text styles, secondary gray for details |
-| Corner radius | 26 for cards, 12 for small shapes. Main buttons are capsules |
-| Spacing | 4, 8, 12, 16, 24 |
-| Rest timer | A large dark panel floating at the bottom, in light mode too, with a bar that shrinks |
+| Corner radius | 24 for cards, 16 for rows in them, 8 for fields. Main buttons are capsules |
+| Spacing | An 8 point grid: 8, 16, 24, and 4 between lines that belong together |
+| Rest timer | A large dark, flat panel floating at the bottom, in light mode too, with a bar that shrinks |
 
 Text needs a contrast of at least 4.5:1. Apple's standard green and orange are only about 2:1 on
 white, so light mode uses darker versions of both.
@@ -38,7 +39,7 @@ white, so light mode uses darker versions of both.
 
 ## Avoid
 
-- Gradients anywhere but the backdrop and the main card, and emoji
+- Gradients, glows, heavy shadows and emoji
 - Backgrounds that keep moving, which distract and use battery
 - Centered text in cards, apart from the small New workout ones
 - Vague labels such as "Insights"

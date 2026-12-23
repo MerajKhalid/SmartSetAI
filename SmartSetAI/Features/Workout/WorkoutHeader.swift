@@ -10,7 +10,7 @@ struct WorkoutHeader: View {
 
     var body: some View {
         // Kept short, so the keyboard and the rest timer leave room for the sets.
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: Theme.Space.l) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) {
                     time
@@ -37,11 +37,11 @@ struct WorkoutHeader: View {
     private var time: some View {
         if isActive {
             WorkoutTimer(startedAt: summary.startedAt, color: .white)
-                .font(.heroTitle)
+                .heroTitleStyle()
                 .fixedSize()
         } else {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Text(summary.startedAt, format: .dateTime.month().day().year()).font(.heroTitle)
+                Text(summary.startedAt, format: .dateTime.month().day().year()).heroTitleStyle()
                 if let duration = summary.durationText {
                     Label(duration, systemImage: "clock").font(.headline)
                 }

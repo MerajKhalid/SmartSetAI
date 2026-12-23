@@ -8,8 +8,8 @@ struct NewWorkoutTiles: View {
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Theme.Space.m))
-            : AnyLayout(HStackLayout(spacing: Theme.Space.m))
+            ? AnyLayout(VStackLayout(spacing: Theme.Space.l))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.l))
         layout {
             Button("Create Workout", systemImage: "plus", action: onCreate)
             Button("Starter Workouts", systemImage: "square.stack.fill", action: onStarter)

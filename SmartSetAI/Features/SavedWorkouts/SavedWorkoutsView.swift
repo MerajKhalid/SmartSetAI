@@ -11,10 +11,10 @@ struct SavedWorkoutsView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: Theme.Space.m) {
+            LazyVStack(spacing: Theme.Space.l) {
                 ForEach(workouts) { workout in
                     SavedWorkoutCard(workout: workout) { onOpen(workout) }
-                        .cardMotion(id: workout.id, in: zoom)
+                        .zoomSource(id: workout.id, in: zoom)
                 }
             }
             .padding(Theme.Space.l)

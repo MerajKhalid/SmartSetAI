@@ -9,7 +9,7 @@ struct PrimaryLabel: View {
         Label(title, systemImage: systemImage)
             .font(.headline)
             .foregroundStyle(.heroDeep)
-            .padding(.vertical, Theme.Space.m)
+            .padding(.vertical, Theme.Space.l)
             .padding(.horizontal, Theme.Space.l)
             .frame(maxWidth: .infinity, minHeight: Theme.mainButtonHeight)
             .background(.white, in: .capsule)
