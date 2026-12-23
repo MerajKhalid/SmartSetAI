@@ -17,6 +17,7 @@ struct WorkoutView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(RecoveryStore.self) private var recovery
     @Environment(RestTimer.self) private var restTimer
+    @Environment(WatchSync.self) private var watch: WatchSync?
 
     private var repRange: RepRange? { suggests ? savedRange : nil }
 
@@ -87,6 +88,7 @@ struct WorkoutView: View {
         .onAppear { viewModel.load(unit: unit, repRange: repRange) }
         .onChange(of: unit) { viewModel.load(unit: unit, repRange: repRange) }
         .onChange(of: repRange) { viewModel.load(unit: unit, repRange: repRange) }
+        .onChange(of: watch?.changeCount) { viewModel.reloadKeepingEdits() }
         .onChange(of: viewModel.isGone) { _, isGone in
             if isGone { dismiss() }
         }

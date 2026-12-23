@@ -8,9 +8,13 @@ struct TodayView: View {
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(RecoveryStore.self) private var recovery
+    @Environment(WatchSync.self) private var watch: WatchSync?
     private let repository: any WorkoutRepository
+    /// Set when the widget or the Lock Screen was tapped, until it has been opened.
+    @Binding private var link: AppLink?
 
-    init(repository: any WorkoutRepository) {
+    init(repository: any WorkoutRepository, link: Binding<AppLink?>) {
+        _link = link
         self.repository = repository
         _viewModel = State(initialValue: TodayViewModel(repository: repository))
     }
@@ -117,10 +121,19 @@ struct TodayView: View {
             .sheet(isPresented: $isShowingSettings) { SettingsView() }
             .errorAlert($viewModel.errorMessage)
             .onAppear { viewModel.load() }
+            .onChange(of: watch?.changeCount) { viewModel.load() }
+            .onChange(of: link, initial: true) { openLink() }
             // The app may have been left open overnight, so "today" can change.
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { viewModel.load() }
             }
         }
+    }
+
+    private func openLink() {
+        guard let link else { return }
+        self.link = nil
+        isShowingSettings = false
+        path = NavigationPath(viewModel.open(link).map { [$0] } ?? [])
     }
 }

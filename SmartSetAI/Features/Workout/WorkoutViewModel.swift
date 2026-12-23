@@ -90,6 +90,23 @@ final class WorkoutViewModel {
         reload()
     }
 
+    /// For a change made on the watch. The user may be halfway through typing a number here.
+    func reloadKeepingEdits() {
+        let before = entries.flatMap(\.sets)
+        reload()
+        for entry in entries.indices {
+            for index in entries[entry].sets.indices {
+                let new = entries[entry].sets[index]
+                guard let old = before.first(where: { $0.id == new.id }),
+                      old.isCompleted == new.isCompleted,
+                      // Otherwise the saved numbers are the newest.
+                      !old.isValid || (old.weightKg == new.weightKg && old.reps == new.reps)
+                else { continue }
+                entries[entry].sets[index] = old
+            }
+        }
+    }
+
     // MARK: - Workout
 
     /// Returns true if the workout was finished.

@@ -12,6 +12,9 @@ final class RestTimer {
     /// Goes up each time a rest runs out while the app is open, so the screen can vibrate.
     private(set) var finishedCount = 0
 
+    /// Called when a rest starts, changes or ends.
+    @ObservationIgnored var onChange: (() -> Void)?
+
     @ObservationIgnored private let notifier: any RestNotifier
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let now: () -> Date
@@ -39,20 +42,27 @@ final class RestTimer {
         return saved ?? RestSettings.standardSeconds
     }
 
-    func workoutChanged(_ change: SavedChange, hasActiveWorkout: Bool) {
+    /// - Parameter doneAt: When the set was done, if that wasn't just now.
+    func workoutChanged(_ change: SavedChange, hasActiveWorkout: Bool, doneAt: Date? = nil) {
         if !hasActiveWorkout {
             stop()
         } else if change.shouldRest {
-            start()
+            start(at: doneAt)
         }
     }
 
     /// The returned task finishes when the notification has been arranged.
     @discardableResult
-    func start() -> Task<Void, Never>? {
+    func start(at date: Date? = nil) -> Task<Void, Never>? {
         guard isOn else { return nil }
-        let start = now()
-        set(start...start.addingTimeInterval(TimeInterval(usualSeconds)))
+        // The watch's clock can be slightly ahead.
+        let start = min(date ?? now(), now())
+        let end = start.addingTimeInterval(TimeInterval(usualSeconds))
+        if date != nil {
+            // An older set arriving late mustn't cut short the rest after a newer one.
+            guard end > now(), end > rest?.upperBound ?? .distantPast else { return nil }
+        }
+        set(start...end)
         return Task {
             guard await notifier.requestAccess(), let end = rest?.upperBound else { return }
             // Read again, because the user may have changed or skipped the rest by now.
@@ -87,6 +97,7 @@ final class RestTimer {
         rest = new
         defaults.set(new?.upperBound, forKey: Self.endKey)
         waitForEnd()
+        onChange?()
     }
 
     private func waitForEnd() {

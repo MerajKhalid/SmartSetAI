@@ -129,5 +129,3 @@ struct EvalCase: Decodable {
 }
 
 private final class BundleMarker {}
-
-extension WeightUnit: @retroactive Decodable {}

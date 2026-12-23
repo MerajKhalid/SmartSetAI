@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 
 @Observable
 final class TodayViewModel {
@@ -31,10 +32,26 @@ final class TodayViewModel {
         }
     }
 
+    /// Returns the workout to show, or nil to stay on Today. A workout in progress always comes
+    /// first, as the widget may not know about it yet.
+    func open(_ link: AppLink) -> WorkoutLink? {
+        load()
+        if link == .choose { return nil }
+        if let active { return WorkoutLink(id: active.id) }
+        guard case .start(let token) = link else { return nil }
+        guard let id = PersistentIdentifier(token: token) else {
+            errorMessage = WorkoutRepositoryError.notFound.localizedDescription
+            return nil
+        }
+        return start(savedWorkout: id)
+    }
+
     /// Returns the new workout to open, or nil if it couldn't be started.
-    func startQuickWorkout() -> WorkoutLink? {
+    func startQuickWorkout() -> WorkoutLink? { start(savedWorkout: nil) }
+
+    private func start(savedWorkout: PersistentIdentifier?) -> WorkoutLink? {
         do {
-            let id = try repository.startWorkout(fromSaved: nil, at: now())
+            let id = try repository.startWorkout(fromSaved: savedWorkout, at: now())
             load()
             return WorkoutLink(id: id)
         } catch {

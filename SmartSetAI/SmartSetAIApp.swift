@@ -4,8 +4,12 @@ import SwiftUI
 @main
 struct SmartSetAIApp: App {
     private let repository: Result<SwiftDataWorkoutRepository, Error>
+    /// Nil only when the workouts couldn't be opened.
+    private let publisher: WorkoutPublisher?
     @State private var recovery: RecoveryStore
     @State private var rest: RestTimer
+    /// Nil in UI tests, and when the workouts couldn't be opened.
+    @State private var watch: WatchSync?
 
     init() {
         // UI tests use temporary storage so they never touch real workouts.
@@ -23,22 +27,39 @@ struct SmartSetAIApp: App {
         let rest = RestTimer(notifier: inMemory ? SilentRestNotifier() : LocalRestNotifier())
         _rest = State(initialValue: rest)
         repository = Result {
-            let repository = SwiftDataWorkoutRepository(
+            SwiftDataWorkoutRepository(
                 container: try SwiftDataWorkoutRepository.makeContainer(inMemory: inMemory)
             )
-            repository.onChange = { [unowned repository] change in
-                let active = try? repository.activeWorkout()
-                rest.workoutChanged(change, hasActiveWorkout: active != nil)
-            }
-            return repository
         }
+        let opened = try? repository.get()
+        let connection = AppleWatchConnection()
+        let watch = inMemory ? nil : opened.map {
+            WatchSync(repository: $0, rest: rest, connection: connection)
+        }
+        _watch = State(initialValue: watch)
+        publisher = opened.map { repository in
+            let publisher = WorkoutPublisher(
+                repository: repository, rest: rest,
+                activity: inMemory ? nil : WorkoutActivityController(presenter: LockScreenPresenter()),
+                widget: WidgetUpdater(url: inMemory ? nil : WidgetContent.sharedURL), watch: watch
+            )
+            // Weak, because the publisher already holds on to both of these.
+            repository.onChange = { [weak publisher] in publisher?.workoutChanged($0) }
+            rest.onChange = { [weak publisher] in publisher?.publish() }
+            RestControls.handle = { [weak publisher] in await publisher?.handle($0) }
+            return publisher
+        }
+        // Last, so that a set already waiting is passed on to everything above.
+        if watch != nil { connection.activate() }
     }
 
     var body: some Scene {
         WindowGroup {
             switch repository {
             case .success(let repository):
-                ContentView(repository: repository, recovery: recovery, rest: rest)
+                ContentView(repository: repository, recovery: recovery, rest: rest, watch: watch) {
+                    publisher?.publish()
+                }
             case .failure(let error):
                 ContentUnavailableView(
                     "Couldn't open your workouts",

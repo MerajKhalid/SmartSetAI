@@ -1,6 +1,6 @@
 import Foundation
 
-enum WeightUnit: String, CaseIterable, Identifiable {
+enum WeightUnit: String, CaseIterable, Identifiable, Codable {
     case lb, kg
 
     /// Key used to remember the user's choice in UserDefaults.
