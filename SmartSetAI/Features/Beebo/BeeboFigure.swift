@@ -8,6 +8,10 @@ struct BeeboFigure: View, Animatable {
     var mouth: CGFloat?
     /// How many bubbles of thought to show, from 0 to 3.
     var bubbles = 0
+    var parts = Parts.all
+
+    /// The head and hands can be drawn apart, so he can look over something between the two.
+    enum Parts { case all, head, hands }
 
     static let size = CGSize(width: 280, height: 240)
 
@@ -21,13 +25,21 @@ struct BeeboFigure: View, Animatable {
             let scale = min(size.width / Self.size.width, size.height / Self.size.height)
             context.translateBy(x: size.width / 2, y: (size.height - Self.size.height * scale) / 2)
             context.scaleBy(x: scale, y: scale)
-            drawLegs(in: context)
-            drawBody(in: context)
-            drawHead(in: context)
-            drawBarbell(in: context)
-            drawArm(from: -42, elbow: pose.leftElbow, hand: pose.leftHand, in: context)
-            drawArm(from: 42, elbow: pose.rightElbow, hand: pose.rightHand, in: context)
-            drawBubbles(in: context)
+            switch parts {
+            case .all:
+                drawLegs(in: context)
+                drawBody(in: context)
+                drawHead(in: context)
+                drawBarbell(in: context)
+                drawArm(from: -42, elbow: pose.leftElbow, hand: pose.leftHand, in: context)
+                drawArm(from: 42, elbow: pose.rightElbow, hand: pose.rightHand, in: context)
+                drawBubbles(in: context)
+            case .head:
+                drawHead(in: context)
+            case .hands:
+                drawHand(at: pose.leftHand, in: context)
+                drawHand(at: pose.rightHand, in: context)
+            }
         }
         .aspectRatio(Self.size.width / Self.size.height, contentMode: .fit)
     }
@@ -129,6 +141,10 @@ struct BeeboFigure: View, Animatable {
         let wrist = CGPoint(x: elbow.x + (hand.x - elbow.x) * 0.7, y: elbow.y + (hand.y - elbow.y) * 0.7)
         let sleeve = CGPoint(x: elbow.x + (hand.x - elbow.x) * 0.2, y: elbow.y + (hand.y - elbow.y) * 0.2)
         limb([sleeve, wrist], width: 21, color: Self.shell, in: context)
+        drawHand(at: hand, in: context)
+    }
+
+    private func drawHand(at hand: CGPoint, in context: GraphicsContext) {
         fill(Path(ellipseIn: CGRect(x: hand.x - 14, y: hand.y - 13, width: 28, height: 26)), Self.shell, in: context)
         // Two fingers.
         for offset in [-4.0, 4.0] {

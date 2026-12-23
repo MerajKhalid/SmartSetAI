@@ -10,6 +10,8 @@ struct SmartSetAIApp: App {
     @State private var rest: RestTimer
     /// Nil in UI tests, and when the workouts couldn't be opened.
     @State private var watch: WatchSync?
+    /// Kept here rather than in the window, so it shows once each time the app starts.
+    @State private var showsSplash = SplashView.isWanted(arguments: ProcessInfo.processInfo.arguments)
 
     init() {
         // UI tests use temporary storage so they never touch real workouts.
@@ -61,18 +63,35 @@ struct SmartSetAIApp: App {
 
     var body: some Scene {
         WindowGroup {
-            switch repository {
-            case .success(let repository):
-                ContentView(repository: repository, recovery: recovery, rest: rest, watch: watch) {
-                    publisher?.publish()
+            content
+                .overlay {
+                    if showsSplash {
+                        SplashView { showsSplash = false }
+                            .transition(.opacity)
+                    }
                 }
-            case .failure(let error):
-                ContentUnavailableView(
-                    "Couldn't open your workouts",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(error.localizedDescription)
-                )
+                .animation(.easeOut(duration: 0.35), value: showsSplash)
+                // Its black text can't be read on the dark splash screen.
+                .statusBarHidden(showsSplash)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch repository {
+        case .success(let repository):
+            ContentView(repository: repository, recovery: recovery, rest: rest, watch: watch) {
+                publisher?.publish()
+            } linkOpened: {
+                // From the widget or the Lock Screen, straight to the workout.
+                showsSplash = false
             }
+        case .failure(let error):
+            ContentUnavailableView(
+                "Couldn't open your workouts",
+                systemImage: "exclamationmark.triangle",
+                description: Text(error.localizedDescription)
+            )
         }
     }
 }

@@ -663,6 +663,18 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheSplashScreenLeavesByItself() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-showSplash", "-weightUnit", "lb"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["splash"].waitForNonExistence(timeout: 10))
+        // The app underneath answers taps again.
+        app.tabBars.buttons["History"].tap()
+        XCTAssertTrue(app.staticTexts["History"].waitForExistence(timeout: 10))
+        attachScreenshot("after-splash")
+    }
+
+    @MainActor
     func testOneTapSwitchesTheWeightUnit() throws {
         let app = XCUIApplication()
         // No -weightUnit, as a launch argument would override the change.

@@ -9,6 +9,7 @@ struct ContentView: View {
     let watch: WatchSync?
     /// Brings the widget, the Lock Screen and the watch up to date.
     let publish: () -> Void
+    let linkOpened: () -> Void
     @AppStorage(WeightUnit.storageKey) private var unit = WeightUnit.regionDefault()
     @State private var tab = AppTab.today
     @State private var link: AppLink?
@@ -45,6 +46,7 @@ struct ContentView: View {
             guard let opened = AppLink(url: url) else { return }
             tab = .today
             link = opened
+            linkOpened()
         }
     }
 }

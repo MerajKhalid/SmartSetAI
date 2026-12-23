@@ -41,6 +41,12 @@ struct BeeboPose: Equatable {
         rightElbow: CGPoint(x: 74, y: 156), rightHand: CGPoint(x: 90, y: 114)
     )
 
+    /// Holding on to an edge below his chin.
+    static let peeking = BeeboPose(
+        leftElbow: CGPoint(x: -84, y: 140), leftHand: CGPoint(x: -80, y: 127),
+        rightElbow: CGPoint(x: 84, y: 140), rightHand: CGPoint(x: 80, y: 127)
+    )
+
     static func of(_ mood: BeeboMood) -> BeeboPose {
         switch mood {
         case .hello, .proud: return .lifting

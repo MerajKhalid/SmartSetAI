@@ -98,11 +98,21 @@
 			);
 			target = 8B8000000000000000000023 /* SmartSetAIWatch */;
 		};
+		8B80000000000000000000F0 /* Exceptions for "SmartSetAI" folder in "SmartSetAI" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 8B437D5E30DA226D00BAAA19 /* SmartSetAI */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		8B437D6130DA226D00BAAA19 /* SmartSetAI */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				8B80000000000000000000F0 /* Exceptions for "SmartSetAI" folder in "SmartSetAI" target */,
+			);
 			path = SmartSetAI;
 			sourceTree = "<group>";
 		};
@@ -668,12 +678,12 @@
 				DEVELOPMENT_TEAM = 7Y6P9V3G9B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SmartSetAI/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "SmartSetAI watches your body position to count reps and check your form. Pictures are never saved and never leave your iPhone.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "SmartSetAI reads your sleep, heart rate and workouts to show how recovered you are. This stays on your iPhone.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -704,12 +714,12 @@
 				DEVELOPMENT_TEAM = 7Y6P9V3G9B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SmartSetAI/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "SmartSetAI watches your body position to count reps and check your form. Pictures are never saved and never leave your iPhone.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "SmartSetAI reads your sleep, heart rate and workouts to show how recovered you are. This stays on your iPhone.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (

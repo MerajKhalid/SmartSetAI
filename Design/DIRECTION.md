@@ -52,6 +52,13 @@ white, so light mode uses darker versions of both.
 - He's the app icon too. `scripts/make-app-icon.sh` draws it again after a change.
 - His colors are his own and the same in light and dark mode.
 
+## Splash screen
+
+- Beebo pulls himself up behind the app's name, based on the user's logo picture. Built in `Features/Splash`.
+- Dark in light mode too, with no backdrop or rings, so the logo stands alone.
+- It takes about 2 seconds and only shows when the app starts. A tap skips it, and so does opening the app from the widget. With Reduce Motion the finished logo just fades in.
+- The system's own launch screen has the same color (`SplashBackground`), so there's no flash.
+
 ## Watch
 
 - Always dark, so it uses the dark colors. Apple Watch ignores dark mode versions, so each color has its own watch version.
