@@ -16,7 +16,7 @@ struct WorkoutSummary: Identifiable, Equatable {
         name = workout.name
         startedAt = workout.date
         duration = workout.endedAt?.timeIntervalSince(workout.date)
-        setCount = workout.sets.filter(\.isCompleted).count
+        setCount = workout.sets.count(where: \.isCompleted)
         exerciseNames = workout.sortedEntries.compactMap { $0.exercise?.name }
     }
 

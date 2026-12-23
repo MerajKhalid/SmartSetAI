@@ -5,6 +5,7 @@ import SwiftData
 @Observable
 final class TodayViewModel {
     private(set) var active: WorkoutSummary?
+    private(set) var today: Date
     /// The set to do next in the workout in progress. Nil if there isn't one.
     private(set) var nextSet: NextSet?
     /// Workouts the user created to reuse, A to Z.
@@ -19,9 +20,11 @@ final class TodayViewModel {
     init(repository: any WorkoutRepository, now: @escaping () -> Date = { .now }) {
         self.repository = repository
         self.now = now
+        today = now()
     }
 
     func load() {
+        today = now()
         do {
             let workouts = try repository.workouts()
             let activeWorkout = workouts.first(where: \.isActive)

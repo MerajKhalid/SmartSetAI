@@ -25,8 +25,7 @@ struct TodayView: View {
     var body: some View {
         NavigationStack(path: $path) {
             cards
-            .navigationTitle("Today")
-            .navigationBarTitleDisplayMode(.inline)
+            .hidesBarTitle("Today")
             .workoutDestinations(repository: repository, zoom: zoom)
             .navigationDestination(for: SavedWorkoutsLink.self) { _ in
                 SavedWorkoutsView(workouts: viewModel.saved, zoom: zoom) { workout in
@@ -55,8 +54,6 @@ struct TodayView: View {
                 }
             }
             .toolbar {
-                // The title is in the content. The bar still needs one, for the back button.
-                ToolbarItem(placement: .principal) { Color.clear.accessibilityHidden(true) }
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
                 }
@@ -82,7 +79,10 @@ struct TodayView: View {
     private var cards: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.l) {
-                TodayHeader()
+                ScreenHeader(
+                    title: "Today",
+                    subtitle: viewModel.today.formatted(.dateTime.weekday(.wide).month(.wide).day())
+                )
                 mainCard
                 SavedWorkoutsFolderCard(count: viewModel.saved.count) {
                     path.append(SavedWorkoutsLink())

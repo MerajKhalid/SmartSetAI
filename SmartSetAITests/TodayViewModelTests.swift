@@ -35,6 +35,14 @@ final class TodayViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.finished.first?.duration, 3600)
     }
 
+    func testTheDateMovesOnWhenLeftOpenOvernight() {
+        var time = noon
+        let viewModel = TodayViewModel(repository: repository, now: { time })
+        time = noon.addingTimeInterval(86_400)
+        viewModel.load()
+        XCTAssertEqual(viewModel.today, time)
+    }
+
     func testListsOnlyWorkoutsTheUserCreated() throws {
         try repository.createSaved("Push Day", [("Bench", 3)])
         try repository.createSaved("Legs", [("Squat", 5)])
