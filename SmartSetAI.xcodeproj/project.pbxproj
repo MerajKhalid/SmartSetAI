@@ -399,6 +399,7 @@
 				DEVELOPMENT_TEAM = 7Y6P9V3G9B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "SmartSetAI watches your body position to count reps and check your form. Pictures are never saved and never leave your iPhone.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "SmartSetAI reads your sleep, heart rate and workouts to show how recovered you are. This stays on your iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -433,6 +434,7 @@
 				DEVELOPMENT_TEAM = 7Y6P9V3G9B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "SmartSetAI watches your body position to count reps and check your form. Pictures are never saved and never leave your iPhone.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "SmartSetAI reads your sleep, heart rate and workouts to show how recovered you are. This stays on your iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

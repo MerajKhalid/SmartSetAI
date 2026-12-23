@@ -41,6 +41,11 @@ struct SettingsView: View {
                             : "This device doesn't have Apple Health."
                     )
                 }
+                #if DEBUG
+                Section("Development only") {
+                    NavigationLink("Record Body Positions") { PoseRecorderView() }
+                }
+                #endif
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)

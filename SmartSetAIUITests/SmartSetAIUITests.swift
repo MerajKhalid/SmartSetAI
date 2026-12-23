@@ -433,6 +433,30 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testRecordBodyPositions() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-poseScripted"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 10))
+        app.buttons["Settings"].tap()
+        let link = app.buttons["Record Body Positions"]
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        waitUntilStill(link)
+        link.tap()
+        let record = app.buttons["Record"]
+        XCTAssertTrue(record.waitForExistence(timeout: 10))
+        waitUntilStill(record)
+        XCTAssertTrue(record.isEnabled)
+        record.tap()
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 10))
+        attachScreenshot("recorder-live")
+        app.buttons["Stop"].tap()
+        XCTAssertTrue(app.buttons["Export Body Positions"].waitForExistence(timeout: 10))
+        attachScreenshot("recorder-finished")
+    }
+
+    @MainActor
     private func turnOnOnlyMyEquipment(in app: XCUIApplication) {
         let toggle = app.switches["Only my equipment"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
