@@ -9,44 +9,32 @@ struct RecoveryView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("Today", value: recovery.status.summary)
-            } footer: {
-                if let explanation = recovery.status.explanation { Text(explanation) }
+                RecoveryScoreCard(status: recovery.status)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
             if let score = recovery.status.score {
                 if let advice = score.advice {
                     Section { RecoveryAdviceLabel(advice: advice) }
+                        .listRowBackground(Color.surface)
                 }
                 Section {
-                    ForEach(score.measures, id: \.title) { measure in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(measure.title).font(.headline)
-                            Text(measure.detail).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
+                    ForEach(score.measures, id: \.title) { RecoveryMeasureRow(measure: $0) }
                 } header: {
-                    Text("Based on")
+                    SectionHeader("Based on")
                 } footer: {
-                    Text(
+                    SectionFooter(
                         "A score out of 100 from simple rules of thumb, not medical advice. It "
                             + "never changes your suggested weights."
                     )
                 }
+                .listRowBackground(Color.surface)
             }
         }
+        .listSectionSpacing(Theme.Space.l)
+        .contentMargins(.top, Theme.Space.s, for: .scrollContent)
+        .onBackdrop()
         .navigationTitle("Recovery")
         .refreshable { await recovery.refresh() }
-    }
-}
-
-/// Has no button on purpose: whether to go lighter is up to the user.
-struct RecoveryAdviceLabel: View {
-    let advice: String
-
-    var body: some View {
-        Label(advice, systemImage: "bed.double")
-            .font(.subheadline)
-            .accessibilityIdentifier("recoveryAdvice")
     }
 }
