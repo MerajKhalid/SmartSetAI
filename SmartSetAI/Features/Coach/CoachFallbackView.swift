@@ -7,27 +7,37 @@ struct CoachFallbackView: View {
     @Environment(RecoveryStore.self) private var recovery
 
     var body: some View {
-        List {
-            Section {
-                Label(availability.explanation, systemImage: "info.circle")
-            } footer: {
-                Text("You still get weight suggestions, which don't need AI.")
-            }
-            if let advice = recovery.status.score?.advice {
-                Section { RecoveryAdviceLabel(advice: advice) }
-            }
-            Section("Next weights") {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
+                ScreenHeader(title: "Coach")
+                VStack(alignment: .leading, spacing: Theme.Space.s) {
+                    Label(availability.explanation, systemImage: "info.circle").font(.headline)
+                    Text("You still get weight suggestions, which don't need AI.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .card()
+                if let advice = recovery.status.score?.advice {
+                    RecoveryAdviceLabel(advice: advice).card()
+                }
+                SectionHeader("Next weights")
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, Theme.Space.l)
                 if suggestions.isEmpty {
-                    Text("Finish a workout to see what to lift next.").foregroundStyle(.secondary)
+                    Text("Finish a workout to see what to lift next.")
+                        .foregroundStyle(.secondary)
+                        .card()
                 }
                 ForEach(suggestions) { suggestion in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(suggestion.exercise).font(.headline)
-                        if let title = suggestion.title { Text(title) }
-                        Text(suggestion.reason).font(.subheadline).foregroundStyle(.secondary)
-                    }
+                    SuggestionSummary(
+                        exercise: suggestion.exercise, title: suggestion.title,
+                        reason: suggestion.reason
+                    )
+                    .card()
                 }
             }
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.bottom, Theme.Space.xl)
         }
     }
 }
