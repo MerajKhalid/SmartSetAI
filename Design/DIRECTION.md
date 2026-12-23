@@ -29,12 +29,28 @@ the Stoic app, at the user's request; its artwork and wording aren't used.
 Text needs a contrast of at least 4.5:1. Apple's standard green and orange are only about 2:1 on
 white, so light mode uses darker versions of both.
 
+## Charts
+
+- The most important chart sits on the screen's main card, in white. Others are teal on a plain card.
+- The number comes first, large, with what changed below it ("Up 65 lb since Aug 4"). Touch a chart to read another day.
+- Bars start at zero. Lines are zoomed in, so small steps can be seen.
+- Bars cover a day, a week or a month, depending on how much history there is.
+- Exercises done with body weight only count reps, because their weight is always 0.
+- The list of sets below the charts has every number, for anyone who can't read the charts.
+
+## Watch
+
+- Always dark, so it uses the dark colors. Apple Watch ignores dark mode versions, so each color has its own watch version.
+- Tap the weight or reps, then turn the Digital Crown. The heart rate is always at the top.
+- While resting, the countdown takes over. Next Set only leaves that view; the rest goes on.
+
 ## Rules
 
 - One main button per screen, filled with teal, or white on the main card. Other actions are quieter.
 - Color means something: teal can be tapped or is live, green is done, orange is a warning.
 - Use Apple's lists, bars and sheets. Liquid Glass appears only where the system adds it.
-- Text always follows the user's text size. Anything tappable is at least 44 × 44 points.
+- Text always follows the user's text size. Only chart labels, symbols and the set table stop growing, where larger ones would overlap.
+- Anything tappable is at least 44 × 44 points.
 - Vibrate for a logged set, a record and the end of a rest. Nothing else.
 
 ## Avoid
