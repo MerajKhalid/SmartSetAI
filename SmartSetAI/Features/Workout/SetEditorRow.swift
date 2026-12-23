@@ -30,6 +30,18 @@ struct SetEditorRow: View {
     let focus: FocusState<Bool>.Binding
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            fields
+            if let formText = set.formText {
+                Text(formText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, Column.number + 8)
+            }
+        }
+    }
+
+    private var fields: some View {
         HStack(spacing: 8) {
             Text("\(number)")
                 .foregroundStyle(.secondary)

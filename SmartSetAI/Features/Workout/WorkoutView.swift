@@ -5,6 +5,8 @@ struct WorkoutView: View {
     @State private var isAddingExercise = false
     @State private var swapping: SwapRequest?
     @State private var replacement: (old: String, new: String)?
+    @State private var checkingForm: FormCheckRequest?
+    @State private var formResult: (result: FormResult, set: FormCheckRequest.ID)?
     @State private var isConfirmingFinish = false
     @State private var isConfirmingDelete = false
     @FocusState private var isTyping: Bool
@@ -58,6 +60,9 @@ struct WorkoutView: View {
             ) {
                 replacement = (request.exerciseName, $0)
             }
+        }
+        .fullScreenCover(item: $checkingForm, onDismiss: useFormResult) { request in
+            FormCheckView(request: request) { formResult = ($0, request.id) }
         }
         .alert("Finish workout?", isPresented: $isConfirmingFinish) {
             Button("Finish") { finish() }
@@ -128,6 +133,13 @@ struct WorkoutView: View {
                 .swipeActions {
                     Button("Delete", role: .destructive) { viewModel.deleteSet(id: set.id) }
                 }
+            }
+            if let request = viewModel.formCheck(for: entry) {
+                Button("Check Form", systemImage: "figure.strengthtraining.traditional") {
+                    isTyping = false
+                    checkingForm = request
+                }
+                .accessibilityLabel("Check Form, \(entry.exercise.name)")
             }
             HStack {
                 Button("Add Set", systemImage: "plus") { viewModel.addSet(toEntry: entry.id) }
@@ -212,6 +224,13 @@ struct WorkoutView: View {
         guard let replacement else { return }
         viewModel.swapExercise(named: replacement.old, with: replacement.new)
         self.replacement = nil
+    }
+
+    /// Also waits for the screen to close, for the same reason.
+    private func useFormResult() {
+        guard let formResult else { return }
+        viewModel.useFormResult(formResult.result, forSet: formResult.set)
+        self.formResult = nil
     }
 
     private func finish() {

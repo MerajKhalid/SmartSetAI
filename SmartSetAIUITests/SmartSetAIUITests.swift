@@ -433,6 +433,50 @@ final class SmartSetAIUITests: XCTestCase {
     }
 
     @MainActor
+    func testFormCheckFillsInRepsOnly() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-poseScripted", "-weightUnit", "lb"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["Quick Workout"].waitForExistence(timeout: 10))
+        app.buttons["Quick Workout"].tap()
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
+        addExercise("Squat", in: app)
+        let check = app.buttons["Check Form, Squat"]
+        XCTAssertTrue(check.waitForExistence(timeout: 10))
+        waitUntilStill(check)
+        check.tap()
+        let start = app.buttons["Start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        waitUntilStill(start)
+        attachScreenshot("form-setup")
+        start.tap()
+
+        let count = app.staticTexts["repCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        let hasReps = expectation(
+            for: NSPredicate(format: "label MATCHES '[1-9].* reps?'"), evaluatedWith: count
+        )
+        wait(for: [hasReps], timeout: 20)
+        attachScreenshot("form-live")
+        app.buttons["Stop"].tap()
+        let use = app.buttons["Use for Set 1"]
+        XCTAssertTrue(use.waitForExistence(timeout: 10))
+        attachScreenshot("form-result")
+        use.tap()
+
+        let reps = app.textFields["Reps, Squat set 1"]
+        XCTAssertTrue(reps.waitForExistence(timeout: 10))
+        let isFilled = expectation(
+            for: NSPredicate(format: "value MATCHES '[1-9][0-9]*'"), evaluatedWith: reps
+        )
+        wait(for: [isFilled], timeout: 10)
+        XCTAssertFalse(app.buttons["Done, Squat set 1"].isSelected)
+        XCTAssertTrue(app.staticTexts["Form 100"].exists)
+        attachScreenshot("form-used")
+    }
+
+    @MainActor
     func testRecordBodyPositions() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-poseScripted"]

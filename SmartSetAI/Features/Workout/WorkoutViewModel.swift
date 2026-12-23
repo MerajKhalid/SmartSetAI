@@ -12,6 +12,8 @@ struct SetDraft: Identifiable, Equatable {
     var weightKg: Double?
     var reps: Int?
     var isCompleted: Bool
+    /// How the form check went. Nil if there wasn't one.
+    var formText: String?
 
     var isValid: Bool { weightKg != nil && reps != nil }
 }
@@ -163,6 +165,25 @@ final class WorkoutViewModel {
         }
     }
 
+    // MARK: - Form check
+
+    /// Nil when the exercise can't be checked or has no sets left to do.
+    func formCheck(for entry: WorkoutEntry) -> FormCheckRequest? {
+        guard isActive, let guide = FormGuide.guide(forExerciseNamed: entry.exercise.name),
+              let index = entry.sets.firstIndex(where: { !$0.isCompleted })
+        else { return nil }
+        return FormCheckRequest(
+            id: entry.sets[index].id, exerciseName: entry.exercise.name, setNumber: index + 1,
+            guide: guide
+        )
+    }
+
+    /// Fills in the reps. Marking the set done is left to the user, in case of a miscount.
+    func useFormResult(_ result: FormResult, forSet id: PersistentIdentifier) {
+        guard result.reps > 0 else { return }
+        attempt { try repository.saveFormResult(result, forSet: id) }
+    }
+
     // MARK: - Suggestions
 
     /// False once every set the suggestion applies to already has its weight.
@@ -267,14 +288,17 @@ final class WorkoutViewModel {
     private func draft(_ set: ExerciseSet, usesBodyWeight: Bool) -> SetDraft {
         // A new set is stored as 0 × 0 but its weight should look empty, except for body weight
         // exercises, where 0 is right and only the reps need typing.
-        let isBlank = !set.isCompleted && set.weightKg == 0 && set.reps == 0 && !usesBodyWeight
+        // A form check fills in the reps of a set whose weight may still need typing.
+        let hasNoTypedReps = set.reps == 0 || set.formScore != nil
+        let isBlank = !set.isCompleted && set.weightKg == 0 && hasNoTypedReps && !usesBodyWeight
         return SetDraft(
             id: set.persistentModelID,
             weightText: isBlank ? "" : unit.editableText(kg: set.weightKg, locale: locale),
             repsText: set.reps == 0 ? "" : set.reps.formatted(.number.grouping(.never).locale(locale)),
             weightKg: isBlank ? nil : set.weightKg,
             reps: set.reps == 0 ? nil : set.reps,
-            isCompleted: set.isCompleted
+            isCompleted: set.isCompleted,
+            formText: set.formText
         )
     }
 
