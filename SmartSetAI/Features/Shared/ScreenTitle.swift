@@ -8,7 +8,7 @@ struct ScreenTitle: View {
     var body: some View {
         HStack(spacing: Theme.Space.s) {
             symbol
-                .font(.headline)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.onAccent)
                 .frame(width: 36, height: 36)
                 .background(.accent, in: .circle)
