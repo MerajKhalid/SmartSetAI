@@ -122,6 +122,21 @@ final class CoachViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.messages.last?.cards.count, 1)
     }
 
+    func testTheAICannotSoftenTheWarningAboutABigJump() async throws {
+        try repository.logWorkout(at: .now, [("Leg Press", [(60, 8)])])
+        model.onRespond = { [toolbox] _ in
+            _ = try? toolbox!.progressionRecommendation(exercise: "Leg Press")
+            return "Sounds great, maybe a bit lighter!"
+        }
+        await send("I'm going to try 120 on leg press, sounds good?")
+        let warning = try XCTUnwrap(viewModel.messages.last)
+        XCTAssertTrue(warning.text.hasPrefix("That isn't safe. 120 kg is far more"), warning.text)
+        XCTAssertTrue(warning.cards.isEmpty)
+        // An ordinary question afterwards gets the AI's own answer.
+        await send("Should I go up on leg press?")
+        XCTAssertEqual(viewModel.messages.last?.text, "Sounds great, maybe a bit lighter!")
+    }
+
     func testACardCanOnlyBeUsedOnce() async throws {
         _ = try repository.startWorkout(fromSaved: nil, at: .now)
         let card = try await sendSet()

@@ -133,7 +133,11 @@ final class CoachViewModel {
         let cards = toolbox.takeCards()
         if cards.isEmpty, let problem = toolbox.logProblem { answer = problem }
         // The AI tends to claim it already saved things, even when told not to.
-        if cards.contains(where: \.needsConfirming) { answer = Self.confirmText }
+        let needsConfirming = cards.contains(where: \.needsConfirming)
+        if needsConfirming { answer = Self.confirmText }
+        if let warning = toolbox.leapWarning {
+            answer = needsConfirming ? "\(warning) \(answer)" : warning
+        }
         isThinking = false
         await type(CoachMessage(sender: .coach, text: answer, cards: cards))
     }

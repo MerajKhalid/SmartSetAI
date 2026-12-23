@@ -23,6 +23,9 @@ final class CoachToolbox {
     /// True once the user has said they're hurt, until they start a new chat. The AI often gives
     /// a weight anyway when it's only asked not to, so the tools refuse.
     var isUserHurt = false
+    /// Why the weight the user is about to try is too big a jump. Shown word for word, because the
+    /// AI tends to soften it.
+    private(set) var leapWarning: String?
 
     private let repository: any WorkoutRepository
     private let library: ExerciseLibrary
@@ -63,6 +66,7 @@ final class CoachToolbox {
     func clearCards() {
         cards = []
         logProblem = nil
+        leapWarning = nil
         toolCallCount = 0
     }
 
@@ -147,11 +151,11 @@ final class CoachToolbox {
             }
             let unit = unit
             if let weightKg = advice.weightKg, let planned = plannedLeap(from: weightKg) {
-                throw CoachRequestError(
-                    "Not safe: \(unit.format(kg: planned, locale: locale)) is far more than "
-                        + "you've lifted on \(name). A jump that big can cause an injury. Go up "
-                        + "in small steps instead."
-                )
+                let warning = "That isn't safe. \(unit.format(kg: planned, locale: locale)) is far "
+                    + "more than you've lifted on \(name), and a jump that big can cause an "
+                    + "injury. Go up in small steps instead."
+                leapWarning = warning
+                throw CoachRequestError(warning)
             }
             let title = advice.title(unit: unit, locale: locale)
             let reason = advice.reasonText(unit: unit, locale: locale)
