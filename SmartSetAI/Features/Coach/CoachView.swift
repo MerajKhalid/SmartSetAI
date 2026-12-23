@@ -4,11 +4,12 @@ struct CoachView: View {
     @State private var viewModel: CoachViewModel
     @FocusState private var isTyping: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(repository: any WorkoutRepository, recovery: RecoveryStore) {
         let toolbox = CoachToolbox(repository: repository, recovery: { recovery.status })
         _viewModel = State(initialValue: CoachViewModel(
-            toolbox: toolbox, model: CoachModelFactory.make(toolbox: toolbox)
+            toolbox: toolbox, model: CoachModelFactory.make(toolbox: toolbox), pace: .natural
         ))
     }
 
@@ -27,6 +28,9 @@ struct CoachView: View {
             .hidesBarTitle("Coach")
             .errorAlert($viewModel.errorMessage)
             .onAppear { viewModel.load() }
+            .onChange(of: reduceMotion, initial: true) {
+                viewModel.pace = reduceMotion ? .withoutTyping : .natural
+            }
             // Apple Intelligence may have been turned on in the Settings app.
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { viewModel.load() }

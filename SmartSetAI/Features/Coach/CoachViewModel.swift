@@ -8,6 +8,8 @@ struct CoachMessage: Identifiable, Equatable {
     let sender: Sender
     let text: String
     var cards: [CoachCard] = []
+    /// How many letters have been typed so far. Nil once the reply is complete.
+    var typedCount: Int?
 }
 
 @Observable
@@ -15,26 +17,31 @@ final class CoachViewModel {
     /// Kept in memory only, so chats are gone when the app closes.
     private(set) var messages: [CoachMessage] = []
     private(set) var isThinking = false
+    private(set) var isTyping = false
     private(set) var availability: CoachAvailability
     /// Shown instead of the chat when the AI isn't available.
     private(set) var suggestions: [CoachToolbox.Suggestion] = []
     static let confirmText = "Does this look right? Nothing is saved until you confirm it."
     var draft = ""
+    var pace: ReplyPace
     var errorMessage: String?
 
     @ObservationIgnored private let toolbox: CoachToolbox
     @ObservationIgnored private let model: any CoachModel
     @ObservationIgnored private var reply: Task<Void, Never>?
 
-    init(toolbox: CoachToolbox, model: any CoachModel) {
+    init(toolbox: CoachToolbox, model: any CoachModel, pace: ReplyPace = .instant) {
         self.toolbox = toolbox
         self.model = model
+        self.pace = pace
         availability = model.availability
     }
 
     var canSend: Bool {
-        !isThinking && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !isReplying && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+
+    private var isReplying: Bool { isThinking || isTyping }
 
     /// Checks again each time, because the AI can be turned on or finish downloading.
     func load() {
@@ -50,7 +57,7 @@ final class CoachViewModel {
         }
     }
 
-    /// Sends the draft. The returned task finishes when the reply has arrived.
+    /// Sends the draft. The returned task finishes when the reply is complete.
     @discardableResult
     func send() -> Task<Void, Never>? {
         guard canSend else { return nil }
@@ -65,7 +72,7 @@ final class CoachViewModel {
     }
 
     func ask(_ question: String) {
-        guard !isThinking else { return }
+        guard !isReplying else { return }
         draft = question
         send()
     }
@@ -77,6 +84,7 @@ final class CoachViewModel {
         toolbox.startOver()
         messages = []
         isThinking = false
+        isTyping = false
     }
 
     // MARK: - Cards
@@ -103,12 +111,14 @@ final class CoachViewModel {
     // MARK: - Helpers
 
     private func getReply(to text: String) async {
+        let earliest = ContinuousClock.now + pace.thinking
         var answer: String
         do {
             answer = try await model.respond(to: text)
         } catch {
             answer = error.localizedDescription
         }
+        try? await Task.sleep(until: earliest)
         // New Chat was tapped while waiting, so this belongs to a chat that's gone.
         guard !Task.isCancelled else { return }
         // Cards made before an error are still correct, because the app's own code checks them.
@@ -116,8 +126,25 @@ final class CoachViewModel {
         if cards.isEmpty, let problem = toolbox.logProblem { answer = problem }
         // The AI tends to claim it already saved things, even when told not to.
         if cards.contains(where: \.needsConfirming) { answer = Self.confirmText }
-        messages.append(CoachMessage(sender: .coach, text: answer, cards: cards))
         isThinking = false
+        await type(CoachMessage(sender: .coach, text: answer, cards: cards))
+    }
+
+    /// The whole reply is there from the start. The screen only shows the typed part.
+    private func type(_ message: CoachMessage) async {
+        messages.append(message)
+        guard pace.longestTyping > .zero else { return }
+        let index = messages.count - 1
+        let count = message.text.count
+        isTyping = true
+        for typed in stride(from: 0, to: count, by: pace.lettersPerStep(for: count)) {
+            messages[index].typedCount = typed
+            try? await Task.sleep(for: ReplyPace.step)
+            // New Chat was tapped, so the message is gone.
+            guard !Task.isCancelled else { return }
+        }
+        messages[index].typedCount = nil
+        isTyping = false
     }
 
     /// Looked up by id, because the card a button holds may be out of date.

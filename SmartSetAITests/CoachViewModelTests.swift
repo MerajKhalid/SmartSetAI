@@ -170,6 +170,48 @@ final class CoachViewModelTests: XCTestCase {
         XCTAssertEqual(model.startOverCount, 1)
     }
 
+    func testRepliesAreTypedOutBeforeTheNextMessage() async throws {
+        viewModel.pace = ReplyPace(thinking: .milliseconds(50), longestTyping: .seconds(5))
+        let reply = String(repeating: "word ", count: 10)
+        model.onRespond = { _ in reply }
+        viewModel.draft = "Hello"
+        let task = viewModel.send()
+        var typed: [Int] = []
+        while viewModel.isThinking || viewModel.isTyping {
+            if viewModel.isTyping {
+                typed.append(try XCTUnwrap(viewModel.messages.last?.typedCount))
+                viewModel.draft = "Too early"
+                XCTAssertFalse(viewModel.canSend)
+            }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        await task?.value
+        XCTAssertGreaterThan(Set(typed).count, 3)
+        XCTAssertEqual(typed, typed.sorted())
+        XCTAssertNil(viewModel.messages.last?.typedCount)
+        XCTAssertEqual(viewModel.messages.last?.text, reply)
+        XCTAssertTrue(viewModel.canSend)
+    }
+
+    func testNewChatStopsTheTyping() async throws {
+        viewModel.pace = ReplyPace(thinking: .zero, longestTyping: .seconds(60))
+        model.onRespond = { _ in String(repeating: "word ", count: 100) }
+        viewModel.draft = "Hello"
+        let task = viewModel.send()
+        while !viewModel.isTyping { try await Task.sleep(for: .milliseconds(5)) }
+        viewModel.newChat()
+        await task?.value
+        XCTAssertTrue(viewModel.messages.isEmpty)
+        XCTAssertFalse(viewModel.isTyping)
+    }
+
+    func testLongRepliesAreTypedFaster() {
+        XCTAssertEqual(ReplyPace.natural.lettersPerStep(for: 50), 1)
+        XCTAssertEqual(ReplyPace.natural.lettersPerStep(for: 200), 1)
+        XCTAssertEqual(ReplyPace.natural.lettersPerStep(for: 201), 2)
+        XCTAssertEqual(ReplyPace.natural.lettersPerStep(for: 1000), 5)
+    }
+
     func testUnavailableShowsRulesInstead() throws {
         try repository.logWorkout(at: .now, [("Leg Press", [(100, 7)])])
         let reasons: [CoachAvailability] = [
