@@ -7,15 +7,19 @@ struct WatchWorkoutView: View {
         NavigationStack {
             if let workout = model.workout {
                 List {
-                    WorkoutStatus(model: model)
+                    VStack(alignment: .leading) {
+                        WorkoutStatus(model: model, title: model.rest == nil ? "" : "Rest")
+                        if let rest = model.rest {
+                            Text(timerInterval: rest, countsDown: true)
+                                .font(.figure)
+                                .foregroundStyle(.accent)
+                                .accessibilityLabel("Rest")
+                        }
+                    }
+                    .listRowBackground(Color.clear)
                     ForEach(workout.exercises) { exercise in
                         NavigationLink(value: exercise.id) {
-                            VStack(alignment: .leading) {
-                                Text(exercise.name)
-                                Text(progress(exercise))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
+                            WatchExerciseRow(exercise: exercise)
                         }
                     }
                     if workout.exercises.isEmpty {
@@ -38,41 +42,5 @@ struct WatchWorkoutView: View {
                 )
             }
         }
-    }
-
-    private func progress(_ exercise: WorkoutSnapshot.ExerciseItem) -> String {
-        "\(exercise.sets.filter(\.isCompleted).count) of \(exercise.sets.count) sets done"
-    }
-}
-
-/// The heart rate, and the time left to rest.
-struct WorkoutStatus: View {
-    let model: WatchWorkoutModel
-
-    var body: some View {
-        HStack {
-            Label {
-                Text(model.heartRate.map(String.init) ?? "--")
-            } icon: {
-                Image(systemName: model.recordingFailed ? "heart.slash" : "heart.fill")
-                    .foregroundStyle(.red)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(heartRateLabel)
-            Spacer()
-            if let rest = model.rest {
-                Text(timerInterval: rest, countsDown: true)
-                    .foregroundStyle(.accent)
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityLabel("Rest")
-            }
-        }
-        .font(.headline)
-        .monospacedDigit()
-    }
-
-    private var heartRateLabel: String {
-        if let rate = model.heartRate { return "Heart rate \(rate)" }
-        return model.recordingFailed ? "Heart rate not available" : "Measuring heart rate"
     }
 }

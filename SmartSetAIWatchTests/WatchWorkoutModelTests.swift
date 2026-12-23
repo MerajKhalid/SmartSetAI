@@ -198,4 +198,27 @@ final class WatchWorkoutModelTests: XCTestCase {
         input.weight -= SetInput.weightStep
         XCTAssertEqual(input.weightKg, 61.23, accuracy: 0.0001)
     }
+
+    func testTurningTheCrownChangesTheNumbersInSteps() {
+        let planned = SetInput(.init(id: "1", weightKg: 60, reps: 5, isCompleted: false), unit: .kg)
+        XCTAssertEqual(planned.turned(weightSteps: 0, repSteps: 0).weightKg, 60)
+        let up = planned.turned(weightSteps: 2, repSteps: 3)
+        XCTAssertEqual(up.weightKg, 65)
+        XCTAssertEqual(up.reps, 8)
+        XCTAssertEqual(planned.turned(weightSteps: 0.4, repSteps: 0.4).reps, 5)
+    }
+
+    func testTheCrownStopsAtTheLimits() {
+        let planned = SetInput(.init(id: "1", weightKg: 61, reps: 5, isCompleted: false), unit: .kg)
+        let lowest = planned.turned(
+            weightSteps: planned.weightStepLimits.lowerBound, repSteps: planned.repStepLimits.lowerBound
+        )
+        XCTAssertEqual(lowest.weightKg, 0)
+        XCTAssertEqual(lowest.reps, 0)
+        let highest = planned.turned(
+            weightSteps: planned.weightStepLimits.upperBound, repSteps: planned.repStepLimits.upperBound
+        )
+        XCTAssertEqual(highest.weightKg, SetInput.maxWeight)
+        XCTAssertEqual(highest.reps, SetInput.maxReps)
+    }
 }
