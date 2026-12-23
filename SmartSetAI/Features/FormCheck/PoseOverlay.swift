@@ -20,7 +20,7 @@ struct PoseOverlay: View {
                 lines.addLine(to: end)
             }
             context.stroke(
-                lines, with: .color(.green), style: StrokeStyle(lineWidth: 4, lineCap: .round)
+                lines, with: .color(.accent), style: StrokeStyle(lineWidth: 5, lineCap: .round)
             )
             for joint in BodyJoint.allCases {
                 guard let center = place(joint) else { continue }
