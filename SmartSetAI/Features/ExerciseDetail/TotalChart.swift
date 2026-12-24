@@ -33,11 +33,11 @@ struct TotalChart: View {
                         value: shown.amount.formatted(.number.precision(.fractionLength(0))),
                         label: unit, font: .figure
                     )
-                    Text(name(of: shown)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(name(of: shown)).font(.subheadline).foregroundStyle(.quiet)
                 }
             }
             chart
-            Text(explanation).font(.footnote).foregroundStyle(.secondary)
+            Text(explanation).font(.footnote).foregroundStyle(.quiet)
         }
         .card()
     }
@@ -65,7 +65,7 @@ struct TotalChart: View {
                     .font(.caption)
             }
         }
-        .dateAxis(over: xDomain, color: .secondary)
+        .dateAxis(over: xDomain, color: .quiet)
         .chartXSelection(value: $selectedDate)
         .chartPlotStyle { plot in
             plot.onGeometryChange(for: Double.self) { $0.size.width } action: { plotWidth = $0 }

@@ -10,7 +10,7 @@ struct RecoveryCard: View {
                 IconCircle(systemImage: "heart.fill")
                 LabeledContent("Recovery", value: summary).font(.headline)
                 Image(systemName: "chevron.right")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .accessibilityHidden(true)
             }
             .card()

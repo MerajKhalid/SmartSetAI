@@ -8,7 +8,7 @@ struct RecoveryMeasureRow: View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Text(measure.title).font(.headline)
-                Text(measure.detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(measure.detail).font(.subheadline).foregroundStyle(.quiet)
             }
             ProgressView(value: measure.score, total: 100).tint(.accent)
         }

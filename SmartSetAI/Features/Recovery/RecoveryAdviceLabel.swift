@@ -5,8 +5,14 @@ struct RecoveryAdviceLabel: View {
     let advice: String
 
     var body: some View {
-        Label(advice, systemImage: "bed.double")
-            .font(.subheadline)
-            .accessibilityIdentifier("recoveryAdvice")
+        Label {
+            Text(advice)
+        } icon: {
+            Image(systemName: "bed.double").foregroundStyle(.accent)
+        }
+        .labelStyle(SideBySideLabelStyle(alignment: .firstTextBaseline))
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("recoveryAdvice")
     }
 }

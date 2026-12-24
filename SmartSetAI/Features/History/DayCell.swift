@@ -8,7 +8,7 @@ struct DayCell: View {
     var body: some View {
         if day.workouts.isEmpty {
             number
-                .foregroundStyle(day.isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                .foregroundStyle(day.isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.quiet))
                 .background {
                     if day.isToday { circle.stroke(.accent, lineWidth: 2) }
                 }

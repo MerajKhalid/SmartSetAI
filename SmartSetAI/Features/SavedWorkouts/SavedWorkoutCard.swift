@@ -3,15 +3,16 @@ import SwiftUI
 struct SavedWorkoutCard: View {
     let workout: SavedWorkoutSummary
     let onOpen: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: onOpen) {
             HStack(spacing: Theme.Space.l) {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     Text(workout.name).font(.title3.bold())
-                    Text(workout.exercises.map(\.name).formatted(.list(type: .and)))
+                    details
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .lineLimit(2)
                 }
                 .multilineTextAlignment(.leading)
@@ -22,5 +23,13 @@ struct SavedWorkoutCard: View {
         }
         .buttonStyle(.card)
         .accessibilityIdentifier("savedWorkout")
+    }
+
+    /// In large text, the names of all exercises would fill the screen.
+    private var details: Text {
+        if typeSize.isAccessibilitySize {
+            return Text("^[\(workout.exercises.count) exercise](inflect: true)")
+        }
+        return Text(workout.exercises.map(\.name).formatted(.list(type: .and)))
     }
 }

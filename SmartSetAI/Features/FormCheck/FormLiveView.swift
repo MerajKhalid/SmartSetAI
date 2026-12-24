@@ -35,6 +35,7 @@ struct FormLiveView: View {
                         Text(viewModel.hint)
                             .font(.largeTitle.bold())
                             .minimumScaleFactor(0.6)
+                            .padding(.vertical, Theme.Space.s)
                     }
                 }
                 .padding(.horizontal, Theme.Space.xl)

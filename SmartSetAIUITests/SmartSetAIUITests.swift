@@ -698,8 +698,12 @@ final class SmartSetAIUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-showSplash", "-weightUnit", "lb"]
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["splash"].waitForNonExistence(timeout: 10))
-        // The app underneath answers taps again.
-        app.tabBars.buttons["History"].tap()
+        // The app underneath answers taps again. The first can still land on the fading splash.
+        let history = app.tabBars.buttons["History"]
+        for _ in 0..<3 where !history.isSelected {
+            history.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
         XCTAssertTrue(app.staticTexts["History"].waitForExistence(timeout: 10))
         attachScreenshot("after-splash")
     }

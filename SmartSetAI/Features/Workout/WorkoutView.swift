@@ -122,7 +122,7 @@ struct WorkoutView: View {
                     if !entry.lastTime.isEmpty {
                         Text("Last time: \(lastTimeText(entry.lastTime))")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
             }

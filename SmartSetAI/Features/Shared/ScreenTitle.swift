@@ -21,6 +21,10 @@ struct ScreenTitle: View {
         // The bar has a fixed height.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .fixedSize()
+        // Holding it shows a large version instead, like the system's own bar items.
+        .accessibilityShowsLargeContentViewer {
+            Label { Text(title) } icon: { symbol }
+        }
     }
 }
 

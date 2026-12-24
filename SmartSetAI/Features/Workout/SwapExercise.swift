@@ -87,7 +87,7 @@ struct SwapExerciseView: View {
                         .tint(.primary)
                     }
                     if options.isEmpty {
-                        Text("Nothing similar found").foregroundStyle(.secondary)
+                        Text("Nothing similar found").foregroundStyle(.quiet)
                     }
                 } header: {
                     SectionHeader("Instead of \(exerciseName)")

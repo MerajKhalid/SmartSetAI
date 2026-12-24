@@ -16,7 +16,7 @@ struct SetRowView: View {
                 )
             }
             if let formText = row.formText {
-                Text(formText).font(.subheadline).foregroundStyle(.secondary)
+                Text(formText).font(.subheadline).foregroundStyle(.quiet)
             }
         }
         .accessibilityElement(children: .combine)

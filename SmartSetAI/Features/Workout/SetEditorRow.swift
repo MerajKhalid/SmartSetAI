@@ -18,7 +18,7 @@ struct SetEditorRow: View {
             if let formText = set.formText {
                 Text(formText)
                     .font(.caption)
-                    .foregroundStyle(set.isCompleted ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(set.isCompleted ? AnyShapeStyle(.white) : AnyShapeStyle(.quiet))
                     .padding(.leading, SetColumn.number + Theme.Space.s)
             }
         }
@@ -53,7 +53,7 @@ struct SetEditorRow: View {
         HStack(spacing: Theme.Space.s) {
             Text("\(number)")
                 .font(.headline)
-                .foregroundStyle(set.isCompleted ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                .foregroundStyle(set.isCompleted ? AnyShapeStyle(.white) : AnyShapeStyle(.quiet))
                 .frame(width: SetColumn.number)
             field(
                 "Weight", text: set.weightText, prompt: viewModel.unit.rawValue,
@@ -84,7 +84,7 @@ struct SetEditorRow: View {
 
     private var doneColor: Color {
         if set.isCompleted { return .white }
-        return set.isValid ? .accent : .secondary
+        return set.isValid ? .accent : .quiet
     }
 
     /// Always answers a tap: the set is marked, or the keyboard opens where a number is missing.

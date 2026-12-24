@@ -7,6 +7,8 @@ struct PrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(SideBySideLabelStyle())
+            .multilineTextAlignment(.center)
             .font(.headline)
             .foregroundStyle(isEnabled ? AnyShapeStyle(labelColor) : AnyShapeStyle(.secondary))
             .padding(Theme.mainButtonHeight / 4)

@@ -9,7 +9,7 @@ struct LibraryExerciseRow: View {
             Text(exercise.name).font(.headline)
             Text(exercise.musclesText)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
             if !available[exercise.equipment] {
                 NeedsEquipmentLabel(equipment: exercise.equipment)
             }

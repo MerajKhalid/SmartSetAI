@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Sizes shared by the iPhone app, the Watch app and the widgets. Colors are in
 /// Design.xcassets, and Xcode turns them into `.accent`, `.onAccent`, `.done` and `.warning`.
+/// `.quiet` is the gray for details, because the system's is too faint on white.
 enum Theme {
     static let radius: CGFloat = 8
     /// For large cards that float over the backdrop, to match the system's list sections.

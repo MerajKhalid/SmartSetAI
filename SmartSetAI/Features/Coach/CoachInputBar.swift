@@ -18,7 +18,7 @@ struct CoachInputBar: View {
             Button("Send", systemImage: "arrow.up", action: send)
                 .labelStyle(.iconOnly)
                 .font(.headline)
-                .foregroundStyle(viewModel.canSend ? AnyShapeStyle(.onAccent) : AnyShapeStyle(.secondary))
+                .foregroundStyle(viewModel.canSend ? AnyShapeStyle(.onAccent) : AnyShapeStyle(.quiet))
                 .frame(width: Theme.minTapSize, height: Theme.minTapSize)
                 .background(viewModel.canSend ? Color.accent : Color.surface, in: .circle)
                 .disabled(!viewModel.canSend)
