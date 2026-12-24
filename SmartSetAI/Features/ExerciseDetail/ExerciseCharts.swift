@@ -16,7 +16,7 @@ struct ExerciseCharts: View {
             .pickerStyle(.segmented)
         }
         if best.isEmpty {
-            Text("No sets in this time.").foregroundStyle(.secondary).card()
+            Text("No sets in this time.").foregroundStyle(.quiet).card()
         } else {
             BestChart(
                 title: viewModel.usesWeight ? "Heaviest weight" : "Most reps in a set",

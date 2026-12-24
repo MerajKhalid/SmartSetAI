@@ -12,11 +12,11 @@ struct SavedWorkoutsFolderCard: View {
                     Text("Saved Workouts").font(.title3.bold())
                     Text(count == 0 ? "None yet" : "^[\(count) workout](inflect: true)")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .accessibilityHidden(true)
             }
             .card()

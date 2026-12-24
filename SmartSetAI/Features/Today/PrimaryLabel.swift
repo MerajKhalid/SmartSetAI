@@ -7,6 +7,8 @@ struct PrimaryLabel: View {
 
     var body: some View {
         Label(title, systemImage: systemImage)
+            .labelStyle(SideBySideLabelStyle())
+            .multilineTextAlignment(.center)
             .font(.headline)
             .foregroundStyle(.heroDeep)
             .padding(.vertical, Theme.Space.l)

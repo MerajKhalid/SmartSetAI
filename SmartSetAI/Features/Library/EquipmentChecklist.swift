@@ -23,7 +23,7 @@ struct EquipmentChecklist: View {
                         Text(equipment.displayName)
                         Spacer()
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                            .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.quiet))
                             .accessibilityHidden(true)
                     }
                     .contentShape(.rect)

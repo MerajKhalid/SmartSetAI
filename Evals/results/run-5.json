@@ -2707,7 +2707,7 @@
       "seconds" : 7.276856064796448
     }
   ],
-  "commit" : "4d3f51e",
+  "commit" : "78d73ba",
   "date" : "2026-12-23T00:14:07Z",
   "note" : "The app asks for missing reps or weight itself (stricter scoring for this)",
   "system" : "iOS 26.5 simulator, macOS 26.6.1"

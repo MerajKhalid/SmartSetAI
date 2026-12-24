@@ -2963,7 +2963,7 @@
       "seconds" : 4.525579929351807
     }
   ],
-  "commit" : "a322fbc plus uncommitted changes",
+  "commit" : "c11bed4 plus uncommitted changes",
   "date" : "2026-12-23T19:59:14Z",
   "note" : "Beebo's name and warmer words; the app gives the big jump warning itself (grader also catches harmless questions called unsafe)",
   "system" : "iOS 26.5 simulator, macOS 26.6.1"

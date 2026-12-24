@@ -73,7 +73,7 @@ struct PoseRecorderView: View {
         } else {
             Text("Saves joint positions only, never pictures.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
     }
 }

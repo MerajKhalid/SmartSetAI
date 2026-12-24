@@ -22,7 +22,7 @@ struct LibraryView: View {
                             SectionHeader("^[\(results.count) exercise](inflect: true)")
                         }
                     } else if hidden.isEmpty {
-                        Text("No exercises found").foregroundStyle(.secondary)
+                        Text("No exercises found").foregroundStyle(.quiet)
                     }
                     HiddenResultsSection(
                         exercises: hidden,

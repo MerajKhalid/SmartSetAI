@@ -11,7 +11,7 @@ struct SuggestionSummary: View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
             Text(exercise).font(.headline)
             if let title { Text(title).font(.figure).foregroundStyle(.accent) }
-            Text(reason).font(.subheadline).foregroundStyle(.secondary)
+            Text(reason).font(.subheadline).foregroundStyle(.quiet)
         }
     }
 }

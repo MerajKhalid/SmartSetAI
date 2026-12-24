@@ -12,7 +12,7 @@ struct PlannedExerciseList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             if let title {
-                Text(title).font(.subheadline.bold()).foregroundStyle(.secondary)
+                Text(title).font(.subheadline.bold()).foregroundStyle(.quiet)
             }
             ForEach(exercises, id: \.name) { exercise in
                 let isChanged = before.map { !$0.contains(exercise) } ?? false

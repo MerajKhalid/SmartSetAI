@@ -43,7 +43,7 @@ private struct HiddenResult<Alternative: View, Original: View>: View {
                 let options = alternatives(exercise)
                 if options.isEmpty {
                     Text("Nothing similar works with the equipment you have.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 ForEach(options) { alternative($0) }
                 original(exercise)

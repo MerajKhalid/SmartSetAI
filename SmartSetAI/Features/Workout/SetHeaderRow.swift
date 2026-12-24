@@ -9,21 +9,24 @@ enum SetColumn {
 struct SetHeaderRow: View {
     let unit: WeightUnit
     let usesBodyWeight: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: Theme.Space.s) {
-            Text("Set").frame(width: SetColumn.number)
+            Text(showsAll ? "Set" : "").frame(width: SetColumn.number)
             Text(usesBodyWeight ? "Added \(unit.rawValue)" : unit.rawValue)
                 .frame(maxWidth: .infinity)
             Text("Reps").frame(maxWidth: .infinity)
-            Text("Done").frame(width: SetColumn.done)
+            Text(showsAll ? "Done" : "").frame(width: SetColumn.done)
         }
         .font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
-        // The columns can't get wider, so larger words would break apart.
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .foregroundStyle(.quiet)
+        .dynamicTypeSize(showsAll ? ...DynamicTypeSize.xLarge : ...DynamicTypeSize.accessibility1)
         .padding(.horizontal, Theme.Space.s)
         .listRowInsets(.init(top: 0, leading: Theme.Space.s, bottom: 0, trailing: Theme.Space.s))
         .accessibilityHidden(true)
     }
+
+    /// The outer columns can't get wider, so large text leaves out their words to fit the others.
+    private var showsAll: Bool { !typeSize.isAccessibilitySize }
 }

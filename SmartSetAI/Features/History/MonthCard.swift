@@ -16,7 +16,7 @@ struct MonthCard: View {
                     ForEach(weekdays, id: \.self) { name in
                         Text(name)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
@@ -68,7 +68,7 @@ struct MonthCard: View {
         if month.workoutCount > 0 {
             Text("^[\(month.workoutCount) workout](inflect: true)")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
     }
 }

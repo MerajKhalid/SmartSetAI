@@ -3,7 +3,7 @@
 **98% (162/165) passed**
 
 - What changed: Beebo's name and warmer words; the app gives the big jump warning itself (grader also catches harmless questions called unsafe)
-- Commit: a322fbc plus uncommitted changes
+- Commit: c11bed4 plus uncommitted changes
 - System: iOS 26.5 simulator, macOS 26.6.1
 
 | Group | Passed | Before |

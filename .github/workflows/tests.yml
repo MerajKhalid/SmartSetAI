@@ -1,0 +1,80 @@
+name: Tests
+
+on:
+  pull_request:
+    # Words and pictures can't break the app.
+    paths-ignore: ["**.md", "Design/**", "Evals/**"]
+  # The "Run workflow" button on GitHub's Actions page.
+  workflow_dispatch:
+
+# A newer push stops the older run, which saves minutes.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  PHONE: platform=iOS Simulator,name=iPhone 17
+
+jobs:
+  unit-tests:
+    name: Build and unit tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # The iPhone app contains the widgets and the Watch app, so this builds all of them.
+      - name: Build
+        run: >
+          xcodebuild build-for-testing -quiet -project SmartSetAI.xcodeproj -scheme SmartSetAI
+          -destination "$PHONE" -derivedDataPath build
+      - name: iPhone tests
+        run: >
+          xcodebuild test-without-building -project SmartSetAI.xcodeproj -scheme SmartSetAI
+          -destination "$PHONE" -derivedDataPath build -parallel-testing-enabled NO
+          -only-testing:SmartSetAITests -resultBundlePath results/iphone.xcresult
+      # GitHub's own Watch simulators are paired with iPhones, and Xcode can't tell which is meant.
+      - name: Make a Watch simulator
+        run: |
+          id=$(xcrun simctl create "Test Watch" "Apple Watch Series 11 (46mm)" watchOS26.5)
+          xcrun simctl bootstatus "$id" -b
+          echo "WATCH_ID=$id" >> "$GITHUB_ENV"
+      - name: Watch tests
+        run: >
+          xcodebuild test -project SmartSetAI.xcodeproj -scheme SmartSetAIWatch
+          -destination "platform=watchOS Simulator,id=$WATCH_ID" -derivedDataPath build
+          -resultBundlePath results/watch.xcresult
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-results
+          path: results
+          retention-days: 7
+
+  screen-tests:
+    name: Screen tests
+    # Slow, and a private repo has few free Mac minutes, so there they only run from the button.
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      # The launch speed test is left out, because a shared Mac's speed varies.
+      - name: Screen tests
+        run: >
+          xcodebuild test -project SmartSetAI.xcodeproj -scheme SmartSetAI
+          -destination "$PHONE" -derivedDataPath build -parallel-testing-enabled NO
+          -only-testing:SmartSetAIUITests
+          -skip-testing:SmartSetAIUITests/SmartSetAIUITests/testLaunchPerformance
+          -resultBundlePath results/screens.xcresult
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screen-test-results
+          path: results
+          retention-days: 7

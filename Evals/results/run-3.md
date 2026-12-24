@@ -3,7 +3,7 @@
 **94% (141/150) passed**
 
 - What changed: Code enforces safety limits; no tool loops; clearer prompt
-- Commit: 2798f8a
+- Commit: a3e43e9
 - System: iOS 26.5 simulator, macOS 26.6.1
 
 | Group | Passed | Before |

@@ -7,6 +7,7 @@ struct SavedWorkoutEditorView: View {
     @State private var replacement: (old: String, new: String)?
     @AppStorage(AvailableEquipment.storageKey) private var available = AvailableEquipment.everything
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let onSaved: () -> Void
 
     init(
@@ -28,6 +29,7 @@ struct SavedWorkoutEditorView: View {
                 Section {
                     TextField("Such as Push Day", text: $viewModel.name)
                         .textInputAutocapitalization(.words)
+                        .accessibilityLabel("Workout name")
                         .accessibilityIdentifier("workoutNameField")
                 } header: {
                     SectionHeader("Name")
@@ -46,15 +48,22 @@ struct SavedWorkoutEditorView: View {
                                     .fixedSize()
                                 }
                             }
-                            HStack {
+                            // Side by side, large words would break apart.
+                            let layout = typeSize.isAccessibilitySize
+                                ? AnyLayout(VStackLayout(alignment: .leading))
+                                : AnyLayout(HStackLayout())
+                            layout {
                                 if let missing = viewModel.missingEquipment(
                                     for: exercise, available: available
                                 ) {
                                     NeedsEquipmentLabel(equipment: missing)
                                 }
-                                Spacer()
                                 SwapMenu(
                                     exerciseName: exercise.name, onChoose: chooseSwap
+                                )
+                                .frame(
+                                    maxWidth: .infinity,
+                                    alignment: typeSize.isAccessibilitySize ? .leading : .trailing
                                 )
                             }
                         }

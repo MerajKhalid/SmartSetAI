@@ -3,7 +3,7 @@
 **99% (163/165) passed**
 
 - What changed: Phase 6 recovery: coach reads the recovery score, 5 new cases
-- Commit: dafd730
+- Commit: 91f3ee9
 - System: iOS 26.5 simulator, macOS 26.6.1
 
 | Group | Passed | Before |

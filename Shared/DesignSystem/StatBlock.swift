@@ -5,7 +5,7 @@ struct StatBlock: View {
     let value: String
     let label: String
     var font = Font.hero
-    var labelColor = Color.secondary
+    var labelColor = Color.quiet
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xs) {

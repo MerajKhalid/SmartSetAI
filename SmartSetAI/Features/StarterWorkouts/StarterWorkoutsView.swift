@@ -14,7 +14,7 @@ struct StarterWorkoutsView: View {
                                 Text(workout.name).font(.title3.bold())
                                 Text(workout.summary)
                                     .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.quiet)
                             }
                             .multilineTextAlignment(.leading)
                             Spacer(minLength: 0)

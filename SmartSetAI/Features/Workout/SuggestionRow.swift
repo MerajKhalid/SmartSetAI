@@ -7,9 +7,14 @@ struct SuggestionRow: View {
     let exerciseName: String
     let canUse: Bool
     let onUse: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: Theme.Space.l) {
+        // Large text needs the whole width, so the button goes below it.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.s))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.l))
+        layout {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 if let weightKg = recommendation.weightKg, let title = recommendation.title(unit: unit) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -29,7 +34,7 @@ struct SuggestionRow: View {
                     .font(.subheadline)
                     .foregroundStyle(Color.primary.opacity(0.75))
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if canUse {
                 Button(action: onUse) {
                     Text("Use")

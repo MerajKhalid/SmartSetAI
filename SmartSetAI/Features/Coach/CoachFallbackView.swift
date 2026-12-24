@@ -14,7 +14,7 @@ struct CoachFallbackView: View {
                     Label(availability.explanation, systemImage: "info.circle").font(.headline)
                     Text("You still get weight suggestions, which don't need AI.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 .card()
                 if let advice = recovery.status.score?.advice {
@@ -25,7 +25,7 @@ struct CoachFallbackView: View {
                     .padding(.top, Theme.Space.l)
                 if suggestions.isEmpty {
                     Text("Finish a workout to see what to lift next.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .card()
                 }
                 ForEach(suggestions) { suggestion in

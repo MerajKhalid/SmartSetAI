@@ -16,7 +16,7 @@ struct LibraryFilters: View {
                     Text("Only my equipment")
                     Text(available.hidesText)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
             // Green is only for what's done.

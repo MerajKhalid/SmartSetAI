@@ -6,6 +6,7 @@ struct FormResultView: View {
     let setNumber: Int
     let onUse: () -> Void
     let onRetry: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -17,7 +18,10 @@ struct FormResultView: View {
                     )
                     if let score = result.score {
                         StatBlock(
-                            value: score.formatted(), label: "out of 100 for form", font: .figure,
+                            value: score.formatted(),
+                            // The card below is titled Form, so large text can leave that out.
+                            label: typeSize.isAccessibilitySize ? "out of 100" : "out of 100 for form",
+                            font: .figure,
                             labelColor: .white.opacity(0.85)
                         )
                     } else {

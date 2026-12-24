@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WorkoutSummaryRow: View {
     let summary: WorkoutSummary
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
@@ -10,8 +11,8 @@ struct WorkoutSummaryRow: View {
                 if !summary.exerciseNames.isEmpty {
                     Text(summary.exerciseNames.formatted(.list(type: .and)))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .foregroundStyle(.quiet)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 }
             }
             FlowingFigures {
