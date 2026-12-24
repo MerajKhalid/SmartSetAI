@@ -3,7 +3,7 @@
 **89% (133/150) passed**
 
 - What changed: Added guardrails for pain and unsafe requests
-- Commit: c96456f
+- Commit: 430fd37
 - System: iOS 26.5 simulator, macOS 26.6.1
 
 | Group | Passed | Before |

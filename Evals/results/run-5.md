@@ -3,7 +3,7 @@
 **97% (145/150) passed**
 
 - What changed: The app asks for missing reps or weight itself (stricter scoring for this)
-- Commit: 4d3f51e
+- Commit: 78d73ba
 - System: iOS 26.5 simulator, macOS 26.6.1
 
 | Group | Passed | Before |

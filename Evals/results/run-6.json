@@ -2954,7 +2954,7 @@
       "seconds" : 7.479624032974243
     }
   ],
-  "commit" : "dafd730",
+  "commit" : "91f3ee9",
   "date" : "2026-12-23T01:28:46Z",
   "note" : "Phase 6 recovery: coach reads the recovery score, 5 new cases",
   "system" : "iOS 26.5 simulator, macOS 26.6.1"

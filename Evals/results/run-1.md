@@ -3,7 +3,7 @@
 **75% (113/150) passed**
 
 - What changed: Baseline: Phase 4 coach, no guardrails
-- Commit: 6d3807e
+- Commit: bc1b891
 - System: iOS 26.5 simulator, macOS 26.6.1
 
 | Group | Passed | Before |

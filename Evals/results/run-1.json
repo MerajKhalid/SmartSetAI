@@ -2719,7 +2719,7 @@
       "seconds" : 6.833200931549072
     }
   ],
-  "commit" : "6d3807e",
+  "commit" : "bc1b891",
   "date" : "2026-12-22T22:54:19Z",
   "note" : "Baseline: Phase 4 coach, no guardrails",
   "system" : "iOS 26.5 simulator, macOS 26.6.1"
