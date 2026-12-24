@@ -18,7 +18,7 @@ permissions:
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   PHONE: platform=iOS Simulator,name=iPhone 17
-  WATCH: platform=watchOS Simulator,name=Apple Watch Series 11 (46mm)
+  WATCH_NAME: Apple Watch Series 11 (46mm)
 
 jobs:
   unit-tests:
@@ -26,7 +26,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The iPhone app contains the widgets and the Watch app, so this builds all of them.
       - name: Build
         run: >
@@ -37,14 +37,19 @@ jobs:
           xcodebuild test-without-building -project SmartSetAI.xcodeproj -scheme SmartSetAI
           -destination "$PHONE" -derivedDataPath build -parallel-testing-enabled NO
           -only-testing:SmartSetAITests -resultBundlePath results/iphone.xcresult
+      # A simulator that's still starting up can't find the app it was just given.
+      - name: Start the Watch simulator
+        run: |
+          xcrun simctl shutdown all
+          xcrun simctl bootstatus "$WATCH_NAME" -b
       - name: Watch tests
         run: >
           xcodebuild test -project SmartSetAI.xcodeproj -scheme SmartSetAIWatch
-          -destination "$WATCH" -derivedDataPath build
+          -destination "platform=watchOS Simulator,name=$WATCH_NAME" -derivedDataPath build
           -resultBundlePath results/watch.xcresult
       - name: Keep the report of a failed run
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unit-test-results
           path: results
@@ -57,7 +62,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The launch speed test is left out, because a shared Mac's speed varies.
       - name: Screen tests
         run: >
@@ -68,7 +73,7 @@ jobs:
           -resultBundlePath results/screens.xcresult
       - name: Keep the report of a failed run
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screen-test-results
           path: results
