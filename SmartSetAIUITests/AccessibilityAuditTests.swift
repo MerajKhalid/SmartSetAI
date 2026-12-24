@@ -161,6 +161,12 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit("form-setup", showing: app.navigationBars["Squat, set 1"])
         tap(app.buttons["Start"])
         try audit("form-live", showing: app.staticTexts["repCount"])
+        // Without a rep, the button to use them is turned off and faint on purpose.
+        let hasReps = expectation(
+            for: NSPredicate(format: "label MATCHES '[1-9].* reps?'"),
+            evaluatedWith: app.staticTexts["repCount"]
+        )
+        wait(for: [hasReps], timeout: 20)
         app.buttons["Stop"].tap()
         try audit("form-result", showing: app.navigationBars.firstMatch)
     }
@@ -229,6 +235,9 @@ final class AccessibilityAuditTests: XCTestCase {
         case .textClipped:
             // "Add Set" isn't cut off, but its row stops growing to keep both buttons on one line.
             if element.label == "Add Set" { return true }
+            // A saved workout lists its exercises in smaller text, and only counts them in large
+            // text. The audit compares sizes, so it takes that for cut-off text.
+            if element.label == "5 exercises" { return true }
             // Fields scroll sideways instead, and the system's bar titles don't wrap.
             return element.elementType == .searchField || element.elementType == .textField
                 || bars.contains { $0.contains(element.frame) }

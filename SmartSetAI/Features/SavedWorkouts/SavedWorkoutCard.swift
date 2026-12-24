@@ -17,7 +17,8 @@ struct SavedWorkoutCard: View {
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                IconCircle(systemImage: "dumbbell.fill")
+                // Decoration, which large text needs the room of.
+                if !typeSize.isAccessibilitySize { IconCircle(systemImage: "dumbbell.fill") }
             }
             .card()
         }
