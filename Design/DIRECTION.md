@@ -24,7 +24,7 @@ the Stoic app, at the user's request; its artwork and wording aren't used.
 | Everything else | System text styles, secondary gray for details |
 | Corner radius | 24 for cards, 16 for rows in them, 8 for fields. Main buttons are capsules |
 | Spacing | An 8 point grid: 8, 16, 24, and 4 between lines that belong together |
-| Rest timer | A large dark, flat panel floating at the bottom, in light mode too, with a bar that shrinks. Slides down to a slim bar with only the countdown, and stays that size until it's slid or tapped back |
+| Rest timer | A slim dark, flat bar floating at the bottom, in light mode too, with the countdown and a line that shrinks. Tapped or slid up, it becomes a large panel with the buttons. Each new rest starts slim |
 
 Text needs a contrast of at least 4.5:1. Apple's standard green and orange are only about 2:1 on
 white, so light mode uses darker versions of both.

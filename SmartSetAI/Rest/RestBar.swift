@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// The countdown at the bottom of a workout. Slides down to a slim bar, and back up.
+/// The countdown at the bottom of a workout. A slim bar, until it's tapped or slid up.
 struct RestBar: View {
     let timer: RestTimer
     let rest: ClosedRange<Date>
-    /// Remembered, so it doesn't have to be made small again after every set.
-    @AppStorage(RestBarSize.storageKey) private var size = RestBarSize.large
+    @State private var size = RestBarSize.small
     @GestureState private var drag = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -30,6 +29,8 @@ struct RestBar: View {
         // Before the buttons, so that sliding from one of them doesn't press it.
         .highPriorityGesture(slide)
         .animation(reduceMotion ? nil : .snappy, value: drag == 0)
+        // Each rest begins small. The start stays the same when only the length is changed.
+        .onChange(of: rest.lowerBound) { change(to: .small) }
         .padding(.horizontal, Theme.Space.l)
         .padding(.bottom, Theme.Space.s)
         // Any larger, and it would hide the sets.

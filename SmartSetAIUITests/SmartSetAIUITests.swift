@@ -521,41 +521,53 @@ final class SmartSetAIUITests: XCTestCase {
         app.buttons["Quick Workout"].tap()
         XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 10))
         addExercise("Bench", in: app)
-        app.buttons["Add Set, Bench"].tap()
-        app.buttons["Add Set, Bench"].tap()
-        for number in 1...2 {
+        for _ in 1...3 { app.buttons["Add Set, Bench"].tap() }
+        for number in 1...3 {
             type("135", into: "Weight, Bench set \(number)", in: app)
             type("8", into: "Reps, Bench set \(number)", in: app)
+            // It would cover the last set.
+            app.buttons["Close Keyboard"].tap()
         }
-        app.buttons["Close Keyboard"].tap()
 
-        // Marking a set done starts it, and it can be changed and skipped.
+        // Marking a set done starts it as a slim bar. Tapped, it can be changed and skipped.
         app.buttons["Done, Bench set 1"].tap()
         let countdown = app.staticTexts["restCountdown"]
         XCTAssertTrue(countdown.waitForExistence(timeout: 10))
         XCTAssertTrue(countdown.label.hasPrefix("1:"), countdown.label)
+        let skip = app.buttons["Skip rest"]
+        let small = app.buttons["smallRestBar"]
+        XCTAssertTrue(small.exists)
+        XCTAssertFalse(skip.exists)
+        waitUntilStill(small)
+        attachScreenshot("rest-small")
+        small.tap()
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
         for _ in 1...3 { app.buttons["Lengthen rest by 15 seconds"].tap() }
         XCTAssertTrue(countdown.label.hasPrefix("2:"), countdown.label)
+        XCTAssertTrue(skip.exists, "Changing the length made it small")
         attachScreenshot("rest")
 
         // Slides down to a slim bar and back up. Starts on a button, which mustn't be pressed.
-        let skip = app.buttons["Skip rest"]
-        let small = app.buttons["smallRestBar"]
         let onSkip = skip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         onSkip.press(forDuration: 0.05, thenDragTo: onSkip.withOffset(CGVector(dx: 0, dy: 90)))
         XCTAssertTrue(small.waitForExistence(timeout: 5))
         XCTAssertFalse(skip.exists)
         waitUntilStill(small)
-        attachScreenshot("rest-small")
         let onSmall = small.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         onSmall.press(forDuration: 0.05, thenDragTo: onSmall.withOffset(CGVector(dx: 0, dy: -120)))
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
-        // Tapping does the same.
+        // The handle can be tapped instead.
         app.buttons["Make rest timer smaller"].tap()
         XCTAssertTrue(small.waitForExistence(timeout: 5))
         small.tap()
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
-        app.buttons["Skip rest"].tap()
+        // The next set's rest starts small again, even while this one is still running.
+        app.buttons["Done, Bench set 2"].tap()
+        XCTAssertTrue(small.waitForExistence(timeout: 5))
+        XCTAssertFalse(skip.exists)
+        small.tap()
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        skip.tap()
         XCTAssertTrue(countdown.waitForNonExistence(timeout: 5))
 
         // Turned off in Settings, it stays away.
@@ -567,8 +579,8 @@ final class SmartSetAIUITests: XCTestCase {
         attachScreenshot("rest settings")
         app.navigationBars.buttons["Done"].tap()
         app.buttons["activeWorkout"].tap()
-        XCTAssertTrue(app.buttons["Done, Bench set 2"].waitForExistence(timeout: 10))
-        app.buttons["Done, Bench set 2"].tap()
+        XCTAssertTrue(app.buttons["Done, Bench set 3"].waitForExistence(timeout: 10))
+        app.buttons["Done, Bench set 3"].tap()
         XCTAssertFalse(countdown.waitForExistence(timeout: 2))
     }
 

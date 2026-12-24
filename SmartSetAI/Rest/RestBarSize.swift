@@ -1,10 +1,9 @@
 import Foundation
 
-/// How much of the rest timer is shown. The user slides it down to make it small.
-enum RestBarSize: String {
+/// How much of the rest timer is shown. Small until the user makes it large.
+enum RestBarSize {
     case large, small
 
-    static let storageKey = "restBarSize"
     /// How far to slide, in points, before it changes.
     static let distance = 40.0
 

@@ -17,6 +17,10 @@ struct SmallRestBar: View {
                     // A timer otherwise takes all the width it can get.
                     .fixedSize()
                     .accessibilityIdentifier("restCountdown")
+                Image(systemName: "chevron.up")
+                    .font(.footnote.bold())
+                    .foregroundStyle(.white.opacity(0.6))
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, Theme.Space.xl)
             .frame(minHeight: 52)
