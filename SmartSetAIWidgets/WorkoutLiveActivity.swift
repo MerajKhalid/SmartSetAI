@@ -1,95 +1,52 @@
 import ActivityKit
-import AppIntents
 import SwiftUI
 import WidgetKit
 
+/// The workout on the Lock Screen and in the Dynamic Island.
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(context.attributes.name).font(.subheadline).foregroundStyle(.secondary)
-                    ActivityStatus(context: context)
-                }
-                Spacer()
-                if context.isResting { RestButtons() }
-            }
-            .padding()
-            .widgetURL(AppLink.continueWorkout.url)
+            ActivityPanel(context: context)
+                .padding(Theme.Space.l)
+                .foregroundStyle(.white)
+                // Dark in light mode too, like the rest timer in the app.
+                .environment(\.colorScheme, .dark)
+                .activityBackgroundTint(.ink)
+                .activitySystemActionForegroundColor(.white)
+                .widgetURL(AppLink.continueWorkout.url)
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    Text(context.attributes.name).font(.subheadline).lineLimit(1)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    HStack {
-                        ActivityStatus(context: context)
-                        Spacer()
-                        if context.isResting { RestButtons() }
-                    }
-                }
+                DynamicIslandExpandedRegion(.bottom) { ActivityPanel(context: context) }
             } compactLeading: {
-                Image(systemName: context.isResting ? "timer" : "dumbbell.fill")
-                    .foregroundStyle(.accent)
+                ActivitySymbol(isResting: context.isResting)
             } compactTrailing: {
                 ActivityClock(context: context)
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(context.isResting ? AnyShapeStyle(.accent) : AnyShapeStyle(.white))
                     // A timer otherwise takes all the width it can get.
                     .frame(maxWidth: 52)
             } minimal: {
-                Image(systemName: context.isResting ? "timer" : "dumbbell.fill")
-                    .foregroundStyle(.accent)
+                if let rest = context.state.rest, context.isResting {
+                    RestProgress(rest: rest).progressViewStyle(.circular)
+                } else {
+                    ActivitySymbol(isResting: false)
+                }
             }
+            .keylineTint(.accent)
             .widgetURL(AppLink.continueWorkout.url)
         }
     }
 }
 
-private extension ActivityViewContext<WorkoutActivityAttributes> {
+extension ActivityViewContext<WorkoutActivityAttributes> {
     /// The app marks the activity as stale from the end of the rest, because it may be paused
     /// then and unable to update it.
     var isResting: Bool { state.rest != nil && !isStale }
 }
 
-/// The time left to rest, or else how long the workout has taken.
-private struct ActivityClock: View {
-    let context: ActivityViewContext<WorkoutActivityAttributes>
-
-    var body: some View {
-        Group {
-            if let rest = context.state.rest, context.isResting {
-                Text(timerInterval: rest, countsDown: true)
-            } else {
-                Text(timerInterval: context.attributes.startedAt...Date.distantFuture, countsDown: false)
-            }
-        }
-        .monospacedDigit()
-    }
-}
-
-private struct ActivityStatus: View {
-    let context: ActivityViewContext<WorkoutActivityAttributes>
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            Text(title).font(.headline)
-            ActivityClock(context: context).font(.title.bold())
-        }
-    }
-
-    private var title: String {
-        if context.isResting { return "Rest" }
-        return context.state.rest == nil ? "Workout time" : "Time for your next set"
-    }
-}
-
-private struct RestButtons: View {
-    var body: some View {
-        HStack {
-            Button("+\(LengthenRestIntent.seconds)s", intent: LengthenRestIntent())
-                .accessibilityLabel("Lengthen rest by \(LengthenRestIntent.seconds) seconds")
-            Button("Skip", intent: SkipRestIntent())
-                .accessibilityLabel("Skip rest")
-        }
-        .buttonStyle(.bordered)
-    }
+#Preview(as: .content, using: WorkoutActivityAttributes(name: "Push Day", startedAt: .now)) {
+    WorkoutLiveActivity()
+} contentStates: {
+    WorkoutActivityAttributes.ContentState(rest: nil)
+    WorkoutActivityAttributes.ContentState(rest: Date.now...Date.now.addingTimeInterval(90))
 }

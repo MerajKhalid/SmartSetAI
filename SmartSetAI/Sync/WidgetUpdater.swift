@@ -34,8 +34,9 @@ final class WidgetUpdater {
         let next = saved.enumerated()
             .sorted { ($0.element.last, $0.offset) < ($1.element.last, $1.offset) }
             .map(\.element.workout)
+        let active = try repository.activeWorkout()
         return WidgetContent(
-            activeName: try repository.activeWorkout()?.name,
+            activeName: active?.name, activeSince: active?.date,
             saved: next.compactMap { workout in
                 workout.persistentModelID.token.map { .init(id: $0, name: workout.name) }
             }.prefix(WidgetContent.maxSaved).map { $0 }

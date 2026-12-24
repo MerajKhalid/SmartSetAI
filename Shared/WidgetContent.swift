@@ -8,13 +8,14 @@ struct WidgetContent: Codable, Equatable {
         let name: String
     }
 
-    static let empty = WidgetContent(activeName: nil, saved: [])
+    static let empty = WidgetContent()
     /// How many workouts fit in the widget.
     static let maxSaved = 4
 
     /// The workout in progress, if any.
     var activeName: String?
-    var saved: [Saved]
+    var activeSince: Date?
+    var saved: [Saved] = []
 
     /// Nil if the shared folder isn't available.
     static var sharedURL: URL? {

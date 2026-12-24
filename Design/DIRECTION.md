@@ -46,7 +46,7 @@ white, so light mode uses darker versions of both.
 
 ## Beebo
 
-- The coach is Beebo, a small robot based on a picture the user made. He's drawn in code (`Features/Beebo`), so he can move.
+- The coach is Beebo, a small robot based on a picture the user made. He's drawn in code (`Shared/Beebo`), so he can move.
 - He stays above the chat: he lifts to say hello and when something is saved, holds his chin while thinking, gestures while his reply is typed, and naps when the AI isn't available.
 - He's the one thing that moves for show, and only while thinking or talking. Otherwise he just blinks. With Reduce Motion he stands still.
 - He's the app icon too. `scripts/make-app-icon.sh` draws it again after a change.
@@ -58,6 +58,12 @@ white, so light mode uses darker versions of both.
 - Dark in light mode too, with no backdrop or rings, so the logo stands alone.
 - It takes about 2 seconds and only shows when the app starts. A tap skips it, and so does opening the app from the widget. With Reduce Motion the finished logo just fades in.
 - The system's own launch screen has the same color (`SplashBackground`), so there's no flash.
+
+## Widget and Lock Screen
+
+- The widget is a main card: solid teal, plate rings and Beebo. The workout not done for the longest is the white button.
+- The Lock Screen panel and the Dynamic Island look like the app's rest timer: dark, a large teal countdown and a bar that shrinks. Between rests, Beebo stands next to the workout time.
+- With tinted or clear icons, iOS removes the colors. Beebo is then his face symbol, and no button is white.
 
 ## Watch
 

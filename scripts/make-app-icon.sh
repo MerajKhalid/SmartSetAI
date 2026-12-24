@@ -43,6 +43,6 @@ try save(Icon(background: night, rings: .white.opacity(0.06)), to: phone + "AppI
 try save(Icon(background: .black, rings: .white.opacity(0.06)).grayscale(1), to: phone + "AppIcon-Tinted.png")
 SWIFT
 swiftc -swift-version 6 -default-isolation MainActor -o "$work/icon" "$work/main.swift" Shared/DesignSystem/PlateRings.swift \
-    SmartSetAI/Features/Beebo/{BeeboMood,BeeboPose,BeeboFigure}.swift
+    Shared/Beebo/{BeeboMood,BeeboPose,BeeboFigure}.swift
 "$work/icon"
 echo "Saved the icons."

@@ -40,7 +40,14 @@ final class WidgetTests: XCTestCase {
     func testShowsTheWorkoutInProgress() throws {
         XCTAssertEqual(try WidgetUpdater.content(from: repository), .empty)
         _ = try repository.startWorkout(fromSaved: nil, at: day)
-        XCTAssertEqual(try WidgetUpdater.content(from: repository).activeName, "Quick Workout")
+        let content = try WidgetUpdater.content(from: repository)
+        XCTAssertEqual(content.activeName, "Quick Workout")
+        XCTAssertEqual(content.activeSince, day)
+    }
+
+    func testReadsTheFileOfAnOlderVersionOfTheApp() throws {
+        try Data(#"{"activeName":"Legs","saved":[]}"#.utf8).write(to: url)
+        XCTAssertEqual(WidgetContent.load(from: url), WidgetContent(activeName: "Legs"))
     }
 
     func testRefreshesOnlyWhenSomethingChanged() throws {
