@@ -21,7 +21,7 @@ the Stoic app, at the user's request; its artwork and wording aren't used.
 | Movement | A screen grows out of the card that opened it. Green sweeps across a finished set. Nothing bounces, pulses or shrinks for show, except Beebo |
 | Tab bar | Floating, and shrinks while scrolling down |
 | Numbers | Bold and wide, with digits of equal width. Weight, reps and timers are the largest things on a screen |
-| Everything else | System text styles, secondary gray for details |
+| Everything else | System text styles, a slightly darker gray than Apple's (`.quiet`) for details |
 | Corner radius | 24 for cards, 16 for rows in them, 8 for fields. Main buttons are capsules |
 | Spacing | An 8 point grid: 8, 16, 24, and 4 between lines that belong together |
 | Rest timer | A slim dark, flat bar floating at the bottom, in light mode too, with the countdown and a line that shrinks. Tapped or slid up, it becomes a large panel with the buttons. Each new rest starts slim |
