@@ -1,0 +1,9 @@
+# Each person's own Xcode window layout and settings
+xcuserdata/
+
+# Build results
+DerivedData/
+build/
+*.xcresult
+
+.DS_Store
