@@ -20,7 +20,7 @@ struct SmartSetAIApp: App {
             for key in [
                 AvailableEquipment.storageKey, RepRange.storageKey, RepRange.suggestionsKey,
                 RecoveryStore.connectedKey, RestTimer.endKey, RestSettings.isOnKey,
-                RestSettings.secondsKey,
+                RestSettings.secondsKey, RestBarSize.storageKey,
             ] {
                 UserDefaults.standard.removeObject(forKey: key)
             }

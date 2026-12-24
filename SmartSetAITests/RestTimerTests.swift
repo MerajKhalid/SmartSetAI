@@ -125,4 +125,14 @@ final class RestTimerTests: XCTestCase {
     func testSettingsText() {
         XCTAssertEqual(RestSettings.text(seconds: 90), "1:30")
     }
+
+    func testSlidingChangesTheSizeOfTheBar() {
+        XCTAssertEqual(RestBarSize.large.after(drag: 80), .small)
+        XCTAssertEqual(RestBarSize.small.after(drag: -80), .large)
+        // Too short, or toward the size it already has.
+        XCTAssertEqual(RestBarSize.large.after(drag: 20), .large)
+        XCTAssertEqual(RestBarSize.small.after(drag: -20), .small)
+        XCTAssertEqual(RestBarSize.large.after(drag: -80), .large)
+        XCTAssertEqual(RestBarSize.small.after(drag: 80), .small)
+    }
 }

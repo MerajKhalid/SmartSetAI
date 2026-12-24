@@ -1,58 +1,55 @@
 import SwiftUI
 
-/// The countdown at the bottom of a workout.
+/// The countdown at the bottom of a workout. Slides down to a slim bar, and back up.
 struct RestBar: View {
     let timer: RestTimer
     let rest: ClosedRange<Date>
+    /// Remembered, so it doesn't have to be made small again after every set.
+    @AppStorage(RestBarSize.storageKey) private var size = RestBarSize.large
+    @GestureState private var drag = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: Theme.Space.l) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Rest").font(.title3.bold())
-                Spacer()
-                Text(timerInterval: rest, countsDown: true)
-                    .font(.hero)
-                    .foregroundStyle(.accent)
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityIdentifier("restCountdown")
+        Group {
+            switch size {
+            case .large: LargeRestBar(timer: timer, rest: rest) { change(to: .small) }
+            case .small: SmallRestBar(rest: rest) { change(to: .large) }
             }
-            ProgressView(timerInterval: rest, countsDown: true) {
-                EmptyView()
-            } currentValueLabel: {
-                EmptyView()
-            }
-            .scaleEffect(y: 2.5)
-            .accessibilityHidden(true)
-            HStack(spacing: Theme.Space.s) {
-                Button { timer.add(seconds: -RestSettings.step) } label: {
-                    label("−\(RestSettings.step)s")
-                }
-                .accessibilityLabel("Shorten rest by \(RestSettings.step) seconds")
-                Button { timer.add(seconds: RestSettings.step) } label: {
-                    label("+\(RestSettings.step)s")
-                }
-                .accessibilityLabel("Lengthen rest by \(RestSettings.step) seconds")
-                Button { timer.stop() } label: { label("Skip") }
-                    .accessibilityLabel("Skip rest")
-            }
-            .buttonStyle(.bordered)
         }
+        .transition(.opacity)
         .tint(.accent)
         .foregroundStyle(.white)
-        .padding(Theme.Space.xl)
         .background(.ink, in: .rect(cornerRadius: Theme.cardRadius))
         .overlay {
             RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(.accent.opacity(0.35))
         }
+        .clipShape(.rect(cornerRadius: Theme.cardRadius))
         // Dark in light mode too, so a running rest can't be missed.
         .environment(\.colorScheme, .dark)
+        .offset(y: offset)
+        // Before the buttons, so that sliding from one of them doesn't press it.
+        .highPriorityGesture(slide)
+        .animation(reduceMotion ? nil : .snappy, value: drag == 0)
         .padding(.horizontal, Theme.Space.l)
         .padding(.bottom, Theme.Space.s)
         // Any larger, and it would hide the sets.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    private func label(_ text: String) -> some View {
-        Text(text).font(.headline).frame(maxWidth: .infinity, minHeight: 30)
+    private var slide: some Gesture {
+        // Measured on the screen, as the bar itself moves along.
+        DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .updating($drag) { value, drag, _ in drag = value.translation.height }
+            .onEnded { change(to: size.after(drag: $0.predictedEndTranslation.height)) }
+    }
+
+    /// Follows the finger toward the other size, and barely moves the other way.
+    private var offset: Double {
+        let isUseful = size == .large ? drag > 0 : drag < 0
+        return isUseful ? min(max(drag, -Theme.Space.xl), 120) : drag / 10
+    }
+
+    private func change(to new: RestBarSize) {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .snappy) { size = new }
     }
 }
