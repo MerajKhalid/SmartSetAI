@@ -18,7 +18,6 @@ permissions:
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   PHONE: platform=iOS Simulator,name=iPhone 17
-  WATCH_NAME: Apple Watch Series 11 (46mm)
 
 jobs:
   unit-tests:
@@ -37,15 +36,16 @@ jobs:
           xcodebuild test-without-building -project SmartSetAI.xcodeproj -scheme SmartSetAI
           -destination "$PHONE" -derivedDataPath build -parallel-testing-enabled NO
           -only-testing:SmartSetAITests -resultBundlePath results/iphone.xcresult
-      # A simulator that's still starting up can't find the app it was just given.
-      - name: Start the Watch simulator
+      # GitHub's own Watch simulators are paired with iPhones, and Xcode can't tell which is meant.
+      - name: Make a Watch simulator
         run: |
-          xcrun simctl shutdown all
-          xcrun simctl bootstatus "$WATCH_NAME" -b
+          id=$(xcrun simctl create "Test Watch" "Apple Watch Series 11 (46mm)" watchOS26.5)
+          xcrun simctl bootstatus "$id" -b
+          echo "WATCH_ID=$id" >> "$GITHUB_ENV"
       - name: Watch tests
         run: >
           xcodebuild test -project SmartSetAI.xcodeproj -scheme SmartSetAIWatch
-          -destination "platform=watchOS Simulator,name=$WATCH_NAME" -derivedDataPath build
+          -destination "platform=watchOS Simulator,id=$WATCH_ID" -derivedDataPath build
           -resultBundlePath results/watch.xcresult
       - name: Keep the report of a failed run
         if: failure()
